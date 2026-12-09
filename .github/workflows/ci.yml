@@ -73,7 +73,7 @@ jobs:
 
       - name: Upload coverage
         if: matrix.python-version == '3.11'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-xml
           path: coverage.xml
@@ -108,7 +108,7 @@ jobs:
           pip install --force-reinstall --no-deps dist/*.whl
           python -c "from csicodec import CSICodec; print(CSICodec.load('vae-8bit'))"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -139,7 +139,7 @@ jobs:
             --presets type2-nr csinet-8bit vae-4bit \
             --out-dir artifacts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: benchmark-smoke
           path: artifacts/
