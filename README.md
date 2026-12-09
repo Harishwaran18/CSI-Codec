@@ -153,7 +153,7 @@ src/csicodec/
 ├── models/             # CsiNet, CRNet, MobilityRobustVAE, QAT + arithmetic coder
 ├── sim/                # CQI, TBS, link-level throughput
 └── eval/               # metrics, shift/calibration, Pareto frontier
-tests/                  # 44 unit tests, CPU-only, ~4 s
+tests/                  # 45 unit tests, CPU-only, ~4 s
 docs/                   # architecture, API, benchmarking, standards mapping
 ```
 
