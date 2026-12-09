@@ -37,7 +37,7 @@
 | Link simulation | `sim/downlink.py` |
 | Evaluation | `eval/metrics.py`, `eval/shift.py`, `eval/pareto.py` |
 | Training + CLI | `train.py`, `cli.py` |
-| Tests | `tests/` — 44 tests, CPU-only |
+| Tests | `tests/` — 45 tests, CPU-only |
 | Docs + community | `README.md`, `docs/*`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `GOVERNANCE.md`, `SUPPORT.md`, `ROADMAP.md`, `CHANGELOG.md`, `CITATION.cff` |
 | CI/CD | `.github/workflows/{ci,release,pages}.yml`, issue forms, dependabot |
 
@@ -55,7 +55,7 @@
 
 ### Verified locally
 
-- `pytest -q` → 44 passed
+- `pytest -q` → 45 passed
 - `ruff check src tests examples contrib` → clean
 - `ruff format --check` → clean
 - `mypy src/csicodec` → success, 23 source files
@@ -70,7 +70,7 @@
 
 ### Publication
 
-- `main` pushed and green: CI on Python 3.10/3.11/3.12 (ruff, mypy, 44 tests), dependency
+- `main` pushed and green: CI on Python 3.10/3.11/3.12 (ruff, mypy, 45 tests), dependency
   audit of the runtime closure, wheel + sdist build, benchmark smoke test.
 - `Docs` workflow renders `docs/*.md` to the `gh-pages` branch on every push.
 - `v0.1.0` released with the wheel and sdist attached.

@@ -1,6 +1,8 @@
 """Smoke tests for the command-line interface."""
 
 import json
+import subprocess
+import sys
 
 from csicodec.cli import main
 
@@ -42,3 +44,14 @@ def test_benchmark_writes_artifacts(tmp_path, capsys) -> None:
     names = {row["name"] for row in payload["results"]}
     assert {"Perfect CSI", "type2-nr", "csinet-8bit"} <= names
     assert "bits/report" in capsys.readouterr().out
+
+
+def test_module_entry_point() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "csicodec", "--version"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0
+    assert "csicodec" in result.stdout
