@@ -4,6 +4,18 @@ This page is the maintainer's checklist for making the project discoverable. The
 content is ready; the items below are one-time settings that need a browser (or a token with
 `administration` scope).
 
+## 0. Already done from the repository side
+
+- `main` is pushed and green: CI (3 Python versions × lint/mypy/pytest), dependency audit,
+  wheel + sdist build, benchmark smoke test, and the Docs workflow all pass.
+- `v0.1.0` is tagged and released with `csicodec-0.1.0-py3-none-any.whl` and the sdist
+  attached.
+- The `gh-pages` branch exists (rendered docs), and five contributor-ready issues are open
+  (`good first issue` / `help wanted`).
+
+The automation token used to publish the repository is a GitHub App integration without the
+`administration` permission, so the settings below must be applied once by hand.
+
 ## 1. Repository settings
 
 | Field | Value |
@@ -17,15 +29,18 @@ content is ready; the items below are one-time settings that need a browser (or 
 
 ### Enable GitHub Pages
 
-Settings → Pages → **Source: GitHub Actions**. The `Docs` workflow then publishes
-`docs/*.md` to `https://harishwaran18.github.io/CSI-Codec/`.
+The `Docs` workflow already publishes the rendered Markdown to the `gh-pages` branch on every
+push to `main`. To serve it: Settings → Pages → **Source: Deploy from a branch** → branch
+`gh-pages`, folder `/ (root)`. The site then appears at
+`https://harishwaran18.github.io/CSI-Codec/`.
 
 ### Protect `main`
 
 Settings → Branches → add a rule for `main`:
 
 - Require a pull request before merging (1 approval)
-- Require status checks: `quality (3.11)`, `tests (3.11)`, `audit + wheel build`
+- Require status checks: `lint + typecheck (py3.11)`, `pytest (py3.11)`,
+  `audit + wheel build`, `benchmark smoke test`
 - Require linear history
 
 ## 2. Profile README

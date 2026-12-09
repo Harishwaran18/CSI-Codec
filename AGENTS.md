@@ -58,8 +58,20 @@ runtime: all data generators are deterministic and offline.
 
 ## Common pitfalls
 
+- **`.gitignore` patterns are unanchored.** `data/` matched `src/csicodec/data/` and silently
+  dropped the whole subpackage from the first commit. Runtime data paths are anchored
+  (`/data/`); after adding a new package, run `git ls-files src/csicodec` and compare with
+  `find src/csicodec -name '*.py'`.
+- **CI runs from a clean checkout.** Anything that is only present locally (untracked
+  modules, generated files) will fail on GitHub even when `pytest` is green locally.
+
 - `torch.nn.Module.__getattr__` is typed as returning `Tensor | Module`; use the
   `NeuralCodecModule` protocol in `api.py` when calling `model.encode/decode`.
 - The angular-delay transform is orthonormal in both directions; keep `norm="ortho"`.
 - Type-II port ordering is `[pol 0 spatial..., pol 1 spatial...]` with `i1 * N2 + i2`.
 - `RangeEntropyCoder` uses a 32-bit arithmetic coder: keep total frequencies below `2^14`.
+- The per-subcarrier link gain is the **squared generalized cosine**; never divide by a raw
+  power floor, because angular-delay tensors are sparse and empty taps would bias the mean
+  SINR (perfect CSI must reproduce `snr_db` exactly).
+- `pip-audit` on the runner reports the build backend (`setuptools`); audit the frozen
+  runtime closure instead of the whole environment.

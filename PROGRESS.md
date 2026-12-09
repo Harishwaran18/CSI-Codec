@@ -68,6 +68,18 @@
   epochs per neural preset; see the regeneration command in `BENCHMARK.md`.
 - GPU-hours: `0.00` (all numbers are CPU-generated and reproducible).
 
+### Publication
+
+- `main` pushed and green: CI on Python 3.10/3.11/3.12 (ruff, mypy, 44 tests), dependency
+  audit of the runtime closure, wheel + sdist build, benchmark smoke test.
+- `Docs` workflow renders `docs/*.md` to the `gh-pages` branch on every push.
+- `v0.1.0` released with the wheel and sdist attached.
+- Five contributor-ready issues opened (rank-2 Type-II, TransNet baseline, PyPI publishing,
+  Sionna export recipe, benchmark JSON Schema).
+- Repository description, topics, homepage and Pages serving still need one manual pass in
+  the GitHub UI: the automation token has no `administration` scope (HTTP 403). Checklist:
+  `docs/github-profile.md`.
+
 ### Known limitations
 
 - Rank-1 Type-II reporting only; subband granularity is fixed per run.
