@@ -1,0 +1,18 @@
+csi-codec
+Copyright 2026 Harishwaran
+
+This product includes software developed as part of the csi-codec project.
+
+The implementation follows the following specifications and publications. No code from them
+is redistributed; they are referenced for numerical and algorithmic fidelity only.
+
+  * 3GPP TS 38.214, "NR; Physical layer procedures for data" — Type-II codebook
+    (Clause 5.2.2.2.3), CQI tables (Table 5.2.2.1-2/3), TBS (Clause 5.1.3.2).
+  * 3GPP TS 38.212, "NR; Multiplexing and channel coding" — CSI report bit ordering.
+  * CsiNet: C.-K. Wen, W.-T. Shih, S. Jin, "Deep Learning for Massive MIMO CSI Feedback",
+    IEEE Wireless Communications Letters, 2018.
+  * CRNet: Z. Lu, J. Wang, J. Song, "Multi-resolution CSI Feedback with Deep Learning in
+    Massive MIMO System", IEEE ICC, 2020.
+  * TransNet: Z. Cui et al., "Lightweight Transformer for CSI Feedback", IEEE WCL, 2022.
+  * DeepMIMO: A. Alkhateeb, "DeepMIMO: A Generic Deep Learning Dataset for Millimeter Wave
+    and Massive MIMO Applications", ITC, 2019.
