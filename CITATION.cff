@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use csi-codec in your research, please cite it as below."
+title: "csi-codec: reproducible neural CSI feedback compression for 5G NR massive MIMO"
+abstract: >-
+  An offline-first reference implementation of neural CSI feedback compression with an open
+  3GPP TS 38.214 Type-II codebook, 4/8/16-bit quantization-aware training, exact arithmetic
+  entropy coding, strict dataset provenance and an end-to-end downlink link-level simulator.
+type: software
+version: 0.1.0
+date-released: 2026-12-09
+license: Apache-2.0
+repository-code: "https://github.com/Harishwaran18/CSI-Codec"
+url: "https://github.com/Harishwaran18/CSI-Codec"
+keywords:
+  - 5G NR
+  - massive MIMO
+  - CSI feedback
+  - Type-II codebook
+  - quantization-aware training
+  - entropy coding
+  - link-level simulation
+authors:
+  - name: "Harishwaran"
+    alias: Harishwaran18
+    affiliation: "Electronics and Communication Engineering"
+preferred-citation:
+  type: software
+  title: "csi-codec: reproducible neural CSI feedback compression for 5G NR massive MIMO"
+  year: 2026
+  url: "https://github.com/Harishwaran18/CSI-Codec"

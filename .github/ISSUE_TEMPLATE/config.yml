@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and discussions
+    url: https://github.com/Harishwaran18/CSI-Codec/discussions
+    about: Ask usage questions or share research ideas.
+  - name: Security report
+    url: https://github.com/Harishwaran18/CSI-Codec/security/advisories/new
+    about: Report a vulnerability privately.

@@ -1,0 +1,41 @@
+name: Benchmark submission
+description: Share a reproduced benchmark run
+title: "[BENCH] "
+labels: ["benchmark", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Attach the `artifacts/benchmark.json` produced by `csicodec benchmark` and paste the
+        summary table below.
+  - type: input
+    id: commit
+    attributes:
+      label: Commit SHA
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware
+      placeholder: "Apple M2 / 8-core CPU, 16 GB RAM"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Exact command
+      placeholder: "csicodec benchmark --n-train 512 --train-epochs 100 --seed 42"
+    validations:
+      required: true
+  - type: textarea
+    id: table
+    attributes:
+      label: Summary table
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes / deviations

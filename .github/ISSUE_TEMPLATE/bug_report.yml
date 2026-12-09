@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a defect or a reproducibility discrepancy
+title: "[BUG] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do **not** paste large `.npz`/checkpoint files; a
+        minimal snippet is enough.
+  - type: input
+    id: version
+    attributes:
+      label: csicodec version / commit
+      placeholder: "0.1.0 (commit abc1234)"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Python / PyTorch / OS
+      placeholder: "Python 3.11.9, torch 2.2.2+cpu, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: dropdown
+    id: provenance
+    attributes:
+      label: Dataset provenance
+      options:
+        - ray_traced
+        - simulated_cost2100
+        - measured_like
+        - synthetic / unit-test data
+        - not applicable
+    validations:
+      required: true
+  - type: input
+    id: seed
+    attributes:
+      label: Seed
+      placeholder: "42"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour (traceback / logs)
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Command or Python snippet that reproduces the issue.
+      render: shell
+    validations:
+      required: true

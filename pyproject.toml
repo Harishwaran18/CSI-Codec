@@ -1,0 +1,137 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csicodec"
+version = "0.1.0"
+description = "Reproducible neural CSI-feedback compression for 5G NR massive MIMO with an open TS 38.214 Type-II codebook, exact entropy coding and a link-level simulator."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "csi-codec contributors" }]
+maintainers = [{ name = "Harishwaran" }]
+keywords = [
+    "5G NR",
+    "massive MIMO",
+    "CSI feedback",
+    "Type-II codebook",
+    "quantization-aware training",
+    "entropy coding",
+    "link-level simulation",
+    "wireless",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Telecommunications Industry",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Communications",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.26.0",
+    "scipy>=1.11.0",
+    "torch>=2.2.0",
+]
+
+[project.optional-dependencies]
+data = [
+    "deepmimo>=3.0.0",
+    "h5py>=3.10.0",
+]
+viz = [
+    "matplotlib>=3.8.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+    "pip-audit>=2.7.0",
+    "build>=1.2.0",
+    "twine>=5.0.0",
+    "pre-commit>=3.7.0",
+]
+all = [
+    "csicodec[data,viz,dev]",
+]
+
+[project.scripts]
+csicodec = "csicodec.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Harishwaran18/CSI-Codec"
+Documentation = "https://harishwaran18.github.io/CSI-Codec/"
+Repository = "https://github.com/Harishwaran18/CSI-Codec"
+Issues = "https://github.com/Harishwaran18/CSI-Codec/issues"
+Changelog = "https://github.com/Harishwaran18/CSI-Codec/blob/main/CHANGELOG.md"
+Discussions = "https://github.com/Harishwaran18/CSI-Codec/discussions"
+Roadmap = "https://github.com/Harishwaran18/CSI-Codec/blob/main/ROADMAP.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+csicodec = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["build", "dist", "artifacts", "checkpoints"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "RET", "ARG", "PTH"]
+ignore = [
+    "ARG001",  # unused function argument (common in nn.Module hooks)
+    "ARG002",
+    "RET504",  # unnecessary assignment before return
+    "SIM108",  # ternary instead of if-block
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG", "SIM", "B011"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.10"
+files = ["src/csicodec"]
+warn_return_any = false
+warn_unused_configs = true
+warn_unused_ignores = true
+check_untyped_defs = true
+no_implicit_optional = true
+ignore_missing_imports = true
+disallow_untyped_defs = true
+exclude = ["build/", "dist/"]
+
+[[tool.mypy.overrides]]
+module = ["torch.*", "matplotlib.*", "scipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error::DeprecationWarning:csicodec.*"]
+
+[tool.coverage.run]
+source = ["csicodec"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]

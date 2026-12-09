@@ -1,0 +1,7 @@
+# Default owners for everything in the repo.
+* @Harishwaran18
+
+# Standards conformance and the public API need a maintainer review.
+/src/csicodec/codebooks/ @Harishwaran18
+/src/csicodec/api.py @Harishwaran18
+/docs/ @Harishwaran18
