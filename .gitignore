@@ -14,9 +14,9 @@ htmlcov/
 .venv/
 venv/
 env/
-data/
-checkpoints/
-artifacts/
+/data/
+/checkpoints/
+/artifacts/
 _site/
 *.pt
 *.pth

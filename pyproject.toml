@@ -98,6 +98,9 @@ ignore = [
     "SIM108",  # ternary instead of if-block
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["csicodec"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["ARG", "SIM", "B011"]
 
