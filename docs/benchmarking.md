@@ -17,6 +17,19 @@ Outputs:
 | `artifacts/pareto_frontier.png` | Overhead vs throughput-retained frontier |
 | `BENCHMARK.md` | Human-readable tables regenerated from the run |
 
+## Machine-readable contract
+
+`artifacts/benchmark.json` is described by
+[`schemas/benchmark.schema.json`](../schemas/benchmark.schema.json) (JSON Schema draft
+2020-12). The schema covers `config`, `provenance`, every `results[]` row and the
+`mobility{}` breakdown. The `benchmark-smoke` CI job validates the freshly generated file
+against it, and the same check runs locally in
+`tests/test_cli.py::test_benchmark_writes_artifacts`:
+
+```bash
+pytest -q tests/test_cli.py::test_benchmark_writes_artifacts
+```
+
 ## What is measured
 
 1. **Feedback overhead** — payload bits per CSI report. Neural presets report the real

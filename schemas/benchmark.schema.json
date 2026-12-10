@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "csicodec benchmark artifact",
+  "description": "Contract for artifacts/benchmark.json as written by 'csicodec benchmark'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["config", "provenance", "results", "mobility"],
+  "properties": {
+    "config": { "$ref": "#/$defs/config" },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "results": {
+      "type": "array",
+      "description": "One row per codec plus the 'Perfect CSI' reference row.",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/resultRow" }
+    },
+    "mobility": {
+      "type": "object",
+      "description": "Zero-shot mobility/shift evaluation per neural preset (empty when none was run).",
+      "additionalProperties": { "$ref": "#/$defs/mobilityEntry" }
+    }
+  },
+  "$defs": {
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_tx",
+        "n_subcarriers",
+        "n_delay",
+        "seed",
+        "snr_db",
+        "n_test",
+        "train_epochs"
+      ],
+      "properties": {
+        "n_tx": { "type": "integer", "minimum": 1 },
+        "n_subcarriers": { "type": "integer", "minimum": 1 },
+        "n_delay": { "type": "integer", "minimum": 1 },
+        "seed": { "type": "integer" },
+        "snr_db": { "type": "number" },
+        "n_test": { "type": "integer", "minimum": 1 },
+        "train_epochs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "channelDomain": {
+      "description": "Provenance tag of a split (csicodec.data.provenance.ChannelDomain).",
+      "enum": ["ray_traced", "simulated_cost2100", "measured_like"]
+    },
+    "provenance": {
+      "type": "object",
+      "description": "Split name -> channel domain. Splits must never be mixed without labels.",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9_]+$" },
+      "additionalProperties": { "$ref": "#/$defs/channelDomain" }
+    },
+    "resultRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "bits_per_report",
+        "nmse_db",
+        "cosine",
+        "spectral_efficiency_bps_hz",
+        "throughput_retained_percent",
+        "cqi"
+      ],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "bits_per_report": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Real payload bits per report; 0 for the perfect-CSI reference."
+        },
+        "nmse_db": { "type": "number" },
+        "cosine": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Cosine similarity magnitude, in [0, 1]."
+        },
+        "spectral_efficiency_bps_hz": { "type": "number", "minimum": 0 },
+        "throughput_retained_percent": { "type": "number", "minimum": 0 },
+        "cqi": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "spec_bits_per_report": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Analytic TS 38.214 PMI size; only present for the Type-II codebook."
+        }
+      }
+    },
+    "mobilityEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["results", "degradation_percent"],
+      "properties": {
+        "results": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/shiftResult" }
+        },
+        "degradation_percent": {
+          "type": "object",
+          "description": "Throughput loss (%) of each split relative to the reference split.",
+          "additionalProperties": { "type": "number" }
+        }
+      }
+    },
+    "shiftResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "split",
+        "domain",
+        "velocity_kmh",
+        "n_samples",
+        "bits_per_sample",
+        "nmse_db",
+        "cosine",
+        "spectral_efficiency_bps_hz",
+        "perfect_spectral_efficiency_bps_hz",
+        "throughput_retained_percent",
+        "predicted_cqi",
+        "realized_sinr_db",
+        "bler_violation_rate",
+        "confidence",
+        "success",
+        "normalization"
+      ],
+      "properties": {
+        "split": { "type": "string", "minLength": 1 },
+        "domain": { "$ref": "#/$defs/channelDomain" },
+        "velocity_kmh": { "type": "number", "minimum": 0 },
+        "n_samples": { "type": "integer", "minimum": 1 },
+        "bits_per_sample": { "type": "number", "minimum": 0 },
+        "nmse_db": { "type": "number" },
+        "cosine": { "type": "number", "minimum": 0 },
+        "spectral_efficiency_bps_hz": { "type": "number", "minimum": 0 },
+        "perfect_spectral_efficiency_bps_hz": { "type": "number", "minimum": 0 },
+        "throughput_retained_percent": { "type": "number", "minimum": 0 },
+        "predicted_cqi": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "realized_sinr_db": { "type": "number" },
+        "bler_violation_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "success": {
+          "description": "Whether the realized SINR meets the CQI requirement.",
+          "anyOf": [{ "type": "boolean" }, { "enum": [0, 1] }]
+        },
+        "normalization": { "$ref": "#/$defs/normalization" }
+      }
+    },
+    "normalization": {
+      "type": "object",
+      "description": "Standardisation statistics fitted on the reference split.",
+      "additionalProperties": false,
+      "required": ["mean", "std", "clip"],
+      "properties": {
+        "mean": { "type": "number" },
+        "std": { "type": "number", "exclusiveMinimum": 0 },
+        "clip": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    }
+  }
+}

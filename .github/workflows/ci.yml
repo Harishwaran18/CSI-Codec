@@ -147,6 +147,21 @@ jobs:
             --presets type2-nr csinet-8bit vae-4bit \
             --out-dir artifacts
 
+      - name: Validate benchmark.json against the JSON Schema
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          import jsonschema
+
+          schema = json.loads(Path("schemas/benchmark.schema.json").read_text(encoding="utf-8"))
+          payload = json.loads(Path("artifacts/benchmark.json").read_text(encoding="utf-8"))
+          jsonschema.Draft202012Validator.check_schema(schema)
+          jsonschema.Draft202012Validator(schema).validate(payload)
+          print("artifacts/benchmark.json matches schemas/benchmark.schema.json")
+          PY
+
       - uses: actions/upload-artifact@v7
         with:
           name: benchmark-smoke
