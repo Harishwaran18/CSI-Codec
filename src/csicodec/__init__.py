@@ -20,7 +20,7 @@ from csicodec.data.provenance import (
 )
 from csicodec.models.quantization import SUPPORTED_BIT_WIDTHS, RangeEntropyCoder
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "PRESETS",

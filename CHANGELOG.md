@@ -7,6 +7,34 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Added
+
+- Rank-2 Type-II reporting per TS 38.214: `TypeIIConfig(rank=2)` (alias `n_layers`),
+  per-layer beam selection (`i_1,1`/`i_1,2`), strongest coefficient, bitmap and Part-2
+  payload, greedy successive-cancellation encoding against the residual, and a rank-aware
+  decoder returning `(n_sc, n_layers, n_ports)`. Pack format v2; v1 archives still unpack.
+- `transnet-8bit`: TransNet (Cui et al., 2022) patch-token transformer baseline, 1062
+  bits/report, registered with the existing QAT quantizer.
+- `contrib/sionna_csicodec_export.py`: Sionna RT exporter with `--scene`, `--from-npz` and
+  `--synthetic` modes and a NumPy-only `cir_to_csi()`; Sionna stays an optional dependency.
+- `schemas/benchmark.schema.json` (JSON Schema 2020-12) and CI validation of
+  `artifacts/benchmark.json` against it.
+- `publish-pypi` release job using PyPI Trusted Publishing (OIDC, no stored token) with
+  PEP 740 attestations, plus `docs/releasing.md`.
+
+### Changed
+
+- `release.yml` runs on tag pushes and published releases; `github-release` creates the
+  release when the tag has none and is limited to tag pushes.
+- `BENCHMARK.md` regenerated with the seven-codec table on the full protocol.
+
+### Tests
+
+- 55 tests, including rank-2 bit accounting and layer orthogonality, the TransNet round
+  trip, the benchmark schema contract and the Sionna archive round trip.
+
 ## [0.1.0] - 2026-12-09
 
 ### Fixed

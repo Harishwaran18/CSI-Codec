@@ -8,10 +8,11 @@ content is ready; the items below are one-time settings that need a browser (or 
 
 - `main` is pushed and green: CI (3 Python versions × lint/mypy/pytest), dependency audit,
   wheel + sdist build, benchmark smoke test, and the Docs workflow all pass.
-- `v0.1.0` is tagged and released with `csicodec-0.1.0-py3-none-any.whl` and the sdist
-  attached.
-- The `gh-pages` branch exists (rendered docs), and five contributor-ready issues are open
-  (`good first issue` / `help wanted`).
+- `v0.2.0` is tagged and released with the wheel and sdist attached: rank-2 Type-II,
+  `transnet-8bit`, the Sionna RT recipe, the benchmark JSON Schema and PyPI trusted
+  publishing (`v0.1.0` remains available with `csicodec-0.1.0-py3-none-any.whl`).
+- The `gh-pages` branch exists (rendered docs). The five contributor-ready issues from
+  v0.1.0 are closed; new `good first issue` items should be opened as the roadmap advances.
 
 The automation token used to publish the repository is a GitHub App integration without the
 `administration` permission, so the settings below must be applied once by hand.
