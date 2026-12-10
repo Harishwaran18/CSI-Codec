@@ -101,6 +101,11 @@ class TypeIIConfig:
             raise ValueError("rank must be 1 or 2 (TS 38.214 Type-II).")
 
     @property
+    def n_layers(self) -> int:
+        """Number of transmission layers; alias of :attr:`rank`."""
+        return self.rank
+
+    @property
     def n_ports(self) -> int:
         return 2 * self.n1 * self.n2
 
@@ -156,6 +161,11 @@ class TypeIIReport:
     @property
     def rank(self) -> int:
         return len(self.layers)
+
+    @property
+    def n_layers(self) -> int:
+        """Number of reported layers; alias of :attr:`rank`."""
+        return self.rank
 
     @property
     def beam_indices(self) -> list[tuple[int, int]]:

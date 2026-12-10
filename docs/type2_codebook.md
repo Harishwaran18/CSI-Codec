@@ -73,7 +73,8 @@ non-zero and is printed by `csicodec benchmark`.
 
 ## Rank 2
 
-Set `rank=2` in `TypeIIConfig` to report a dual-layer precoder. Each layer carries its own
+Set `rank=2` in `TypeIIConfig` (readable as `config.n_layers` too) to report a dual-layer
+precoder. Each layer carries its own
 `i_1,1`/`i_1,2` beam selection, strongest coefficient, `i_1,7` bitmap and Part-2 payload, so
 `TypeIIReport.layers` holds one `LayerReport` per layer and `bits_part1`/`bits_part2` are the
 sum over layers.
