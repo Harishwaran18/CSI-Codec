@@ -3,7 +3,7 @@
 The roadmap is intentionally narrow: each item is tied to a reproducible acceptance gate.
 Vote or comment on the linked issues if you want to influence priorities.
 
-## v0.1.0 — reference implementation (current)
+## v0.1.0 — reference implementation (shipped)
 
 - [x] Apache-2.0 licensed `csicodec` package with a single `CSICodec.load()` API
 - [x] Open TS 38.214 Type-II codebook with bit-exact PMI packing
@@ -14,20 +14,28 @@ Vote or comment on the linked issues if you want to influence priorities.
 - [x] Strict dataset provenance enforcement
 - [x] Reproducible benchmark, Pareto frontier figure and CI
 
-## v0.2.0 — implicit feedback and multi-rank
+## v0.2.0 — multi-rank and ecosystem hooks (shipped 2026-12-10)
 
-- [ ] Rank-2/3/4 Type-II reporting with orthogonal layer separation
+- [x] Rank-2 Type-II reporting with orthogonal layer separation
+- [x] TransNet transformer baseline (`transnet-8bit`)
+- [x] JSON Schema contract for `artifacts/benchmark.json`, validated in CI
+- [x] Sionna RT export recipe (`contrib/sionna_csicodec_export.py`)
+- [x] PyPI trusted publishing with PEP 740 attestations
+
+## v0.3.0 — implicit feedback and finer reporting
+
+- [ ] Rank-3/4 Type-II reporting (extends the rank-2 pack format v2)
 - [ ] Implicit feedback: predict RI/PMI/CQI from the latent without full CSI reconstruction
 - [ ] Configurable subband granularity matching RRC `csi-ReportConfig`
 - [ ] CSI-ReportConfig-aware overhead accounting
 
-## v0.3.0 — cross-carrier and domain adaptation
+## v0.4.0 — cross-carrier and domain adaptation
 
 - [ ] Band-agnostic positional encodings for FR1 ↔ FR2 transfer
 - [ ] Few-shot fine-tuning protocol for measured-like domains
 - [ ] Calibration-aware CQI prediction (ECE-targeted training)
 
-## v0.4.0 — ecosystem integration
+## v0.5.0 — ecosystem integration
 
 - [ ] DeepMIMO and Sionna import/export round-trip tests
 - [ ] ONNX / TorchScript export of the encoder and decoder
