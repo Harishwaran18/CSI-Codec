@@ -27,6 +27,7 @@ DEFAULT_BENCHMARK_PRESETS = (
     "type2-nr",
     "csinet-8bit",
     "crnet-8bit",
+    "transnet-8bit",
     "vae-4bit",
     "vae-8bit",
     "vae-16bit",

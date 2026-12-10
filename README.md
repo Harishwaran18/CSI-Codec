@@ -40,8 +40,8 @@ Everything runs **offline** with pinned seeds, on CPU, in a few minutes.
 
 ## Features
 
-- **One API, six codecs** — `CSICodec.load("vae-8bit")`, `csinet-8bit`, `crnet-8bit`,
-  `vae-4bit`/`8bit`/`16bit`, plus the analytic `type2-nr` codebook.
+- **One API, seven codecs** — `CSICodec.load("vae-8bit")`, `csinet-8bit`, `crnet-8bit`,
+  `transnet-8bit`, `vae-4bit`/`8bit`/`16bit`, plus the analytic `type2-nr` codebook.
 - **Quantization-aware training** — symmetric uniform quantizers at 4/8/16 bits with
   straight-through gradients.
 - **Exact entropy coding** — Witten–Neal–Cleary arithmetic coder with a PPM-style escape;
@@ -61,7 +61,7 @@ flowchart LR
     A["Spatial-frequency CSI<br/>H (N_sc × N_tx)"] --> B["2D DFT<br/>angular-delay"]
     B --> C{"Codec"}
     C -->|type2-nr| D["TS 38.214 Type-II PMI<br/>bit-exact packing"]
-    C -->|csinet / crnet / vae| E["Encoder → 4/8/16-bit QAT<br/>latent"]
+    C -->|csinet / crnet / transnet / vae| E["Encoder → 4/8/16-bit QAT<br/>latent"]
     E --> F["Adaptive arithmetic coder<br/>real bitstream"]
     D --> G["Precoder / Ĥ reconstruction"]
     F --> G
@@ -112,6 +112,7 @@ csicodec export --out data/deepmimo_demo.npz --n-samples 256
 | type2-nr | 216 | 11.22 † | 0.036 † | 1.70 | **62.1%** |
 | csinet-8bit | 1040 | 0.31 | 0.169 | 0.60 | 22.0% |
 | crnet-8bit | 1028 | 0.42 | 0.263 | 0.60 | 22.0% |
+| transnet-8bit | 1062 | 0.89 | 0.194 | 0.38 | 13.8% |
 | **vae-4bit** | 976 | **-4.48** | **0.805** | 0.88 | **32.1%** |
 | vae-8bit | 2079 | -4.51 | 0.807 | 0.88 | 32.1% |
 | vae-16bit | 4285 | -4.56 | 0.809 | 0.88 | 32.1% |

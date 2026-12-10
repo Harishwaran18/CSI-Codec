@@ -20,6 +20,7 @@ from csicodec.models.quantization import (
     RangeEntropyCoder,
     UniformQATQuantizer,
 )
+from csicodec.models.transnet import TransNet
 from csicodec.models.vae import MobilityRobustVAE
 
 _MAGIC = b"CSIC2"
@@ -78,6 +79,9 @@ PRESETS: dict[str, CodecSpec] = {
     ),
     "crnet-8bit": CodecSpec(
         "crnet-8bit", "neural", "crnet", 8, 128, description="CRNet baseline, 8-bit QAT"
+    ),
+    "transnet-8bit": CodecSpec(
+        "transnet-8bit", "neural", "transnet", 8, 128, description="TransNet baseline, 8-bit QAT"
     ),
     "type2-nr": CodecSpec(
         "type2-nr", "type2", None, 0, description="TS 38.214 Type-II codebook (L=4, 8-PSK)"
@@ -167,6 +171,12 @@ class CSICodec:
                 model = MobilityRobustVAE(img_height=img_height, img_width=img_width)
             elif spec.model == "csinet":
                 model = CsiNet(
+                    latent_dim=spec.latent_dim or 128,
+                    img_height=img_height,
+                    img_width=img_width,
+                )
+            elif spec.model == "transnet":
+                model = TransNet(
                     latent_dim=spec.latent_dim or 128,
                     img_height=img_height,
                     img_width=img_width,

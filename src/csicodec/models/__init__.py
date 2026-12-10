@@ -7,6 +7,7 @@ from csicodec.models.quantization import (
     RangeEntropyCoder,
     UniformQATQuantizer,
 )
+from csicodec.models.transnet import TransNet
 from csicodec.models.vae import MobilityRobustVAE
 
 __all__ = [
@@ -17,6 +18,7 @@ __all__ = [
     "MobilityRobustVAE",
     "RangeEntropyCoder",
     "SUPPORTED_BIT_WIDTHS",
+    "TransNet",
     "UniformQATQuantizer",
     "verify_csinet_gate",
 ]
