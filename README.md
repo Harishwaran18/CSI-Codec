@@ -17,9 +17,6 @@ with an open 3GPP TS 38.214 Type-II codebook and real, arithmetic-coded bitstrea
 
 </div>
 
-> **If this project saves you time, please ⭐ star it.** Stars help other researchers and
-> students find the project, and they are the main signal that keeps it maintained.
-
 ---
 
 ## Why this exists
