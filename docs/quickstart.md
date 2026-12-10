@@ -82,3 +82,20 @@ from csicodec.data.deepmimo import load_deepmimo_export
 bundles = load_deepmimo_export("data/deepmimo_demo.npz")
 print(bundles["test"].domain)      # ChannelDomain.RAY_TRACED
 ```
+
+### Bring your own ray tracer
+
+`contrib/sionna_csicodec_export.py` converts [Sionna RT](https://nvlabs.github.io/sionna/)
+paths into the same archive, so a scene you traced on a GPU box feeds straight into the
+benchmark:
+
+```bash
+pip install sionna                                        # optional, ~1 GB with TensorFlow
+python contrib/sionna_csicodec_export.py --scene --n-samples 512 --out data/sionna_rt.npz
+python contrib/sionna_csicodec_export.py --from-npz cir.npz --out data/sionna_rt.npz
+python contrib/sionna_csicodec_export.py --synthetic --out /tmp/sionna_rt.npz   # no Sionna
+```
+
+The result loads with `load_deepmimo_export()` and is tagged `domain="ray_traced"`, so the
+provenance guard accepts it and `csicodec benchmark --data data/sionna_rt.npz` reports your
+scene instead of the built-in generator.
