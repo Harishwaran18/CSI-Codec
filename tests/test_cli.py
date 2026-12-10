@@ -3,8 +3,13 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+import jsonschema
 
 from csicodec.cli import main
+
+SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas" / "benchmark.schema.json"
 
 
 def test_info_command(capsys) -> None:
@@ -44,6 +49,10 @@ def test_benchmark_writes_artifacts(tmp_path, capsys) -> None:
     names = {row["name"] for row in payload["results"]}
     assert {"Perfect CSI", "type2-nr", "csinet-8bit"} <= names
     assert "bits/report" in capsys.readouterr().out
+
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    jsonschema.Draft202012Validator.check_schema(schema)
+    jsonschema.Draft202012Validator(schema).validate(payload)
 
 
 def test_module_entry_point() -> None:
