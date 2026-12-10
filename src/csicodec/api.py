@@ -344,6 +344,7 @@ class CSICodec:
                 "n_psk": cfg.n_psk,
                 "n_subbands": cfg.n_subbands,
                 "subband_amplitude": cfg.subband_amplitude,
+                "rank": cfg.rank,
             },
             "seed": self.seed,
         }
@@ -351,7 +352,9 @@ class CSICodec:
 
     def _decompress_type2(self, header: dict, payload: bytes) -> np.ndarray:
         assert self.codebook is not None
-        cfg = TypeIIConfig(**header["config"])
+        config = dict(header["config"])
+        config.setdefault("rank", 1)
+        cfg = TypeIIConfig(**config)
         n_subcarriers = int(header["n_subcarriers"])
         subband_size = int(header["subband_size"])
         reports: list[TypeIIReport] = []
@@ -366,7 +369,7 @@ class CSICodec:
         reconstructions = []
         for report in reports:
             precoder = self.codebook.decode_precoder(report, n_subcarriers=n_subcarriers)
-            reconstructions.append(precoder)
+            reconstructions.append(precoder.sum(axis=1))
         h_sf = np.stack(reconstructions, axis=0)
         return spatial_freq_to_angular_delay(h_sf, n_delay=self.img_height)
 
