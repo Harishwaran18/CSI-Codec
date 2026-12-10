@@ -135,7 +135,7 @@ against Wen et al. (2018). Full methodology and the regeneration command:
 
 | Specification | Where | Status |
 | :--- | :--- | :--- |
-| TS 38.214 Clause 5.2.2.2.3 — Type-II PMI, 3-bit `p(1)`, 1-bit `p(2)`, 4/8-PSK, `i_1,7` | `src/csicodec/codebooks/type2_nr.py` | Implemented, rank-1 |
+| TS 38.214 Clause 5.2.2.2.3 — Type-II PMI, 3-bit `p(1)`, 1-bit `p(2)`, 4/8-PSK, `i_1,7` | `src/csicodec/codebooks/type2_nr.py` | Implemented, rank 1 and 2 |
 | TS 38.214 Clause 5.2.2.1 — CQI tables (64-QAM, 256-QAM extension) | `src/csicodec/sim/downlink.py` | Implemented |
 | TS 38.214 Clause 5.1.3.2 — transport block size | `src/csicodec/sim/downlink.py` | Implemented, tested |
 | TR 38.843 — two-sided AI/ML CSI compression, GCS/NMSE, mobility & scenario shift | `src/csicodec/eval/`, `docs/shift_robustness.md` | Implemented |

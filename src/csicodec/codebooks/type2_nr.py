@@ -5,12 +5,16 @@ grid ``(N_1 O_1) x (N_2 O_2)``, ``L`` shared spatial beams (``2L`` coefficients
 per subband), 3-bit wideband amplitude ``p^(1)``, 1-bit subband amplitude
 ``p^(2)``, 4/8-PSK phase, the ``i_1,7`` non-zero bitmap, and bit-exact PMI
 packing so the reported overhead is a real serialized size.
+
+Rank 2 uses per-layer beam selection and per-layer coefficient quantization;
+each layer is encoded greedily against the channel residual left by the
+previous layer.
 """
 
 from __future__ import annotations
 
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -29,8 +33,9 @@ WIDEBAND_AMP_LEVELS_3BIT: np.ndarray = np.array(
 SUBBAND_AMP_LEVELS_1BIT: np.ndarray = np.array([1.0, 0.5])
 
 _PACK_MAGIC = b"T2PMI"
-_PACK_VERSION = 1
-_PACK_HEADER = struct.Struct("<5sBBBBBBBBBII")
+_PACK_VERSION = 2
+_PACK_HEADER = struct.Struct("<5sBBBBBBBBBBII")
+_PACK_HEADER_V1 = struct.Struct("<5sBBBBBBBBBII")
 
 
 class _BitPacker:
@@ -92,8 +97,13 @@ class TypeIIConfig:
             raise ValueError("n_psk must be 4 or 8 (QPSK / 8-PSK).")
         if self.n_subbands < 1:
             raise ValueError("n_subbands must be >= 1.")
-        if self.rank != 1:
-            raise ValueError("v0.1.0 supports rank-1 reporting only.")
+        if self.rank not in (1, 2):
+            raise ValueError("rank must be 1 or 2 (TS 38.214 Type-II).")
+
+    @property
+    def n_layers(self) -> int:
+        """Number of transmission layers; alias of :attr:`rank`."""
+        return self.rank
 
     @property
     def n_ports(self) -> int:
@@ -113,10 +123,9 @@ class TypeIIConfig:
 
 
 @dataclass
-class TypeIIReport:
-    """Quantized Type-II PMI report with exact bit accounting."""
+class LayerReport:
+    """Quantized PMI fields of a single transmission layer."""
 
-    config: TypeIIConfig
     beam_indices: list[tuple[int, int]]
     wideband_indices: np.ndarray
     subband_indices: np.ndarray
@@ -125,8 +134,62 @@ class TypeIIReport:
     nonzero_mask: np.ndarray
     bits_part1: int
     bits_part2: int
+
+    def summary(self) -> dict:
+        return {
+            "beam_indices": [list(map(int, pair)) for pair in self.beam_indices],
+            "strongest_index": int(self.strongest_index),
+            "n_nonzero": int(self.nonzero_mask.sum()),
+            "bits_part1": int(self.bits_part1),
+            "bits_part2": int(self.bits_part2),
+        }
+
+
+@dataclass
+class TypeIIReport:
+    """Quantized Type-II PMI report with exact bit accounting.
+
+    ``layers[0]`` is the layer-0 report. The scalar fields below delegate to it
+    so rank-1 call sites keep working unchanged.
+    """
+
+    config: TypeIIConfig
+    layers: tuple[LayerReport, ...]
     n_subcarriers: int
-    subband_size: int
+    subband_size: int = field(default=1)
+
+    @property
+    def rank(self) -> int:
+        return len(self.layers)
+
+    @property
+    def n_layers(self) -> int:
+        """Number of reported layers; alias of :attr:`rank`."""
+        return self.rank
+
+    @property
+    def beam_indices(self) -> list[tuple[int, int]]:
+        return self.layers[0].beam_indices
+
+    @property
+    def wideband_indices(self) -> np.ndarray:
+        return self.layers[0].wideband_indices
+
+    @property
+    def subband_indices(self) -> np.ndarray:
+        return self.layers[0].subband_indices
+
+    @property
+    def phase_indices(self) -> np.ndarray:
+        return self.layers[0].phase_indices
+
+    @property
+    def strongest_index(self) -> int:
+        return self.layers[0].strongest_index
+
+    @property
+    def nonzero_mask(self) -> np.ndarray:
+        return self.layers[0].nonzero_mask
 
     @property
     def wideband_amplitudes(self) -> np.ndarray:
@@ -141,6 +204,14 @@ class TypeIIReport:
         return self.phase_indices * (2.0 * np.pi / self.config.n_psk)
 
     @property
+    def bits_part1(self) -> int:
+        return sum(layer.bits_part1 for layer in self.layers)
+
+    @property
+    def bits_part2(self) -> int:
+        return sum(layer.bits_part2 for layer in self.layers)
+
+    @property
     def bits_total(self) -> int:
         return self.bits_part1 + self.bits_part2
 
@@ -150,6 +221,8 @@ class TypeIIReport:
 
     def summary(self) -> dict:
         return {
+            "rank": int(self.rank),
+            "layers": [layer.summary() for layer in self.layers],
             "beam_indices": [list(map(int, pair)) for pair in self.beam_indices],
             "strongest_index": int(self.strongest_index),
             "n_nonzero": int(self.nonzero_mask.sum()),
@@ -208,12 +281,11 @@ class TypeIICodebook:
     def _quantize_wideband(values: np.ndarray) -> np.ndarray:
         return np.abs(values[..., None] - WIDEBAND_AMP_LEVELS_3BIT).argmin(axis=-1)
 
-    def encode_channel(self, h_sf: np.ndarray, n_subbands: int | None = None) -> TypeIIReport:
-        """Quantize a channel realization into a Type-II PMI report."""
+    def _encode_layer(self, h_sf: np.ndarray, n_subbands: int) -> LayerReport:
+        """Quantize one layer of ``(n_subcarriers, n_ports)`` CSI."""
         cfg = self.config
         h = self._split_polarizations(h_sf)
         n_sc = h.shape[0]
-        n_subbands = cfg.n_subbands if n_subbands is None else int(n_subbands)
         subband_size = int(np.ceil(n_sc / n_subbands))
 
         coeffs = np.einsum("spf,bf->sbp", h, self._beams.conj())
@@ -257,8 +329,7 @@ class TypeIICodebook:
             (int(index // (cfg.n2 * cfg.o2)), int(index % (cfg.n2 * cfg.o2))) for index in selected
         ]
         bits_part1, bits_part2 = self._count_bits(nonzero, cfg)
-        return TypeIIReport(
-            config=cfg,
+        return LayerReport(
             beam_indices=beam_indices,
             wideband_indices=wideband_indices,
             subband_indices=subband_indices,
@@ -267,9 +338,38 @@ class TypeIICodebook:
             nonzero_mask=nonzero,
             bits_part1=bits_part1,
             bits_part2=bits_part2,
+        )
+
+    def encode_channel(self, h_sf: np.ndarray, n_subbands: int | None = None) -> TypeIIReport:
+        """Quantize a channel realization into a Type-II PMI report."""
+        cfg = self.config
+        n_sc = np.asarray(h_sf).shape[0]
+        n_subbands = cfg.n_subbands if n_subbands is None else int(n_subbands)
+        subband_size = int(np.ceil(n_sc / n_subbands))
+
+        layers = [self._encode_layer(h_sf, n_subbands)]
+        for _ in range(cfg.rank - 1):
+            residual = np.asarray(h_sf, dtype=np.complex128) - self._project(h_sf, layers)
+            layers.append(self._encode_layer(residual, n_subbands))
+
+        return TypeIIReport(
+            config=cfg,
+            layers=tuple(layers),
             n_subcarriers=n_sc,
             subband_size=subband_size,
         )
+
+    def _project(self, h_sf: np.ndarray, layers: list[LayerReport]) -> np.ndarray:
+        """Component of ``h_sf`` already explained by the encoded layers."""
+        h = np.asarray(h_sf, dtype=np.complex128)
+        total = np.zeros_like(h)
+        for layer in layers:
+            precoder = self._decode_layer(layer, h.shape[0], self._subband_size_for(h.shape[0]))
+            total += np.sum(h * precoder.conj(), axis=-1, keepdims=True) * precoder
+        return total
+
+    def _subband_size_for(self, n_sc: int) -> int:
+        return int(np.ceil(n_sc / self.config.n_subbands))
 
     @staticmethod
     def _count_bits(nonzero: np.ndarray, cfg: TypeIIConfig) -> tuple[int, int]:
@@ -287,21 +387,22 @@ class TypeIICodebook:
         return part1, part2
 
     # --------------------------------------------------------------- decoding
-    def decode_precoder(self, report: TypeIIReport, n_subcarriers: int | None = None) -> np.ndarray:
-        """Rebuild a unit-norm ``(n_subcarriers, n_ports)`` precoder matrix."""
-        cfg = report.config
-        n_sc = int(n_subcarriers if n_subcarriers is not None else report.n_subcarriers)
+    def _decode_layer(
+        self, layer: LayerReport, n_subcarriers: int, subband_size: int
+    ) -> np.ndarray:
+        """Rebuild a unit-norm ``(n_subcarriers, n_ports)`` precoder for one layer."""
+        cfg = self.config
         beam_matrix = np.zeros((cfg.n_coefficients, cfg.n_ports), dtype=np.complex128)
-        for offset, (beam_l, beam_m) in enumerate(report.beam_indices):
+        for offset, (beam_l, beam_m) in enumerate(layer.beam_indices):
             beam_matrix[offset] = self.beam_vector((beam_l, beam_m), 0)
             beam_matrix[cfg.num_beams_l + offset] = self.beam_vector((beam_l, beam_m), 1)
 
-        wideband = report.wideband_amplitudes
-        subband_amp = report.subband_amplitudes
-        phases = report.phases
-        precoder = np.zeros((n_sc, cfg.n_ports), dtype=np.complex128)
-        for sc in range(n_sc):
-            sb = min(sc // max(1, report.subband_size), cfg.n_subbands - 1)
+        wideband = WIDEBAND_AMP_LEVELS_3BIT[layer.wideband_indices]
+        subband_amp = SUBBAND_AMP_LEVELS_1BIT[layer.subband_indices]
+        phases = layer.phase_indices * (2.0 * np.pi / cfg.n_psk)
+        precoder = np.zeros((n_subcarriers, cfg.n_ports), dtype=np.complex128)
+        for sc in range(n_subcarriers):
+            sb = min(sc // max(1, subband_size), cfg.n_subbands - 1)
             weights = wideband * subband_amp[sb] * np.exp(1j * phases[sb])
             precoder[sc] = weights @ beam_matrix
             norm = np.linalg.norm(precoder[sc])
@@ -311,39 +412,55 @@ class TypeIICodebook:
             precoder[sc] /= norm
         return precoder
 
+    def decode_precoder(self, report: TypeIIReport, n_subcarriers: int | None = None) -> np.ndarray:
+        """Rebuild a ``(n_subcarriers, n_layers, n_ports)`` unit-norm precoder."""
+        n_sc = int(n_subcarriers if n_subcarriers is not None else report.n_subcarriers)
+        precoder = np.zeros((n_sc, report.rank, self.config.n_ports), dtype=np.complex128)
+        for index, layer in enumerate(report.layers):
+            precoder[:, index, :] = self._decode_layer(layer, n_sc, report.subband_size)
+        return precoder
+
     def reconstruction(self, h_sf: np.ndarray, n_subbands: int | None = None) -> np.ndarray:
         """Beamformed channel estimate ``(n_subcarriers, n_ports)``."""
         report = self.encode_channel(h_sf, n_subbands=n_subbands)
         precoder = self.decode_precoder(report, n_subcarriers=h_sf.shape[0])
-        gains = np.sum(np.asarray(h_sf) * precoder.conj(), axis=-1, keepdims=True)
-        return gains * precoder
+        h = np.asarray(h_sf)
+        estimate = np.zeros_like(h, dtype=np.complex128)
+        for index in range(report.rank):
+            layer = precoder[:, index, :]
+            estimate += np.sum(h * layer.conj(), axis=-1, keepdims=True) * layer
+        return estimate
 
     # ------------------------------------------------------------- bit packing
     @staticmethod
-    def _pack_fields(report: TypeIIReport) -> bytes:
-        """Bit-pack the quantized PMI fields with their TS 38.214 widths."""
-        cfg = report.config
-        packer = _BitPacker()
+    def _pack_layer(packer: _BitPacker, layer: LayerReport, cfg: TypeIIConfig) -> None:
         beam_l_bits = int(np.ceil(np.log2(cfg.n1 * cfg.o1)))
         beam_m_bits = int(np.ceil(np.log2(cfg.n2 * cfg.o2)))
-        for beam_l, beam_m in report.beam_indices:
+        for beam_l, beam_m in layer.beam_indices:
             packer.write(beam_l, beam_l_bits)
             packer.write(beam_m, beam_m_bits)
-        packer.write(report.strongest_index, int(np.ceil(np.log2(cfg.n_coefficients))))
+        packer.write(layer.strongest_index, int(np.ceil(np.log2(cfg.n_coefficients))))
         for k in range(cfg.n_coefficients):
-            if k != report.strongest_index:
-                packer.write(int(report.nonzero_mask[k]), 1)
+            if k != layer.strongest_index:
+                packer.write(int(layer.nonzero_mask[k]), 1)
         for k in range(cfg.n_coefficients):
-            if k == report.strongest_index or not report.nonzero_mask[k]:
+            if k == layer.strongest_index or not layer.nonzero_mask[k]:
                 continue
-            packer.write(int(report.wideband_indices[k]), 3)
+            packer.write(int(layer.wideband_indices[k]), 3)
         for sb in range(cfg.n_subbands):
             for k in range(cfg.n_coefficients):
-                if k == report.strongest_index or not report.nonzero_mask[k]:
+                if k == layer.strongest_index or not layer.nonzero_mask[k]:
                     continue
                 if cfg.subband_amplitude:
-                    packer.write(int(report.subband_indices[sb, k]), 1)
-                packer.write(int(report.phase_indices[sb, k]), cfg.phase_bits)
+                    packer.write(int(layer.subband_indices[sb, k]), 1)
+                packer.write(int(layer.phase_indices[sb, k]), cfg.phase_bits)
+
+    @staticmethod
+    def _pack_fields(report: TypeIIReport) -> bytes:
+        """Bit-pack the quantized PMI fields with their TS 38.214 widths."""
+        packer = _BitPacker()
+        for layer in report.layers:
+            TypeIICodebook._pack_layer(packer, layer, report.config)
         return packer.tobytes()
 
     def pack_report(self, report: TypeIIReport, include_header: bool = True) -> bytes:
@@ -363,16 +480,14 @@ class TypeIICodebook:
             cfg.n_psk,
             cfg.n_subbands,
             int(cfg.subband_amplitude),
+            report.rank,
             report.n_subcarriers,
             report.subband_size,
         )
         return header + fields
 
     @staticmethod
-    def _unpack_fields(
-        data: bytes, cfg: TypeIIConfig, n_subcarriers: int, subband_size: int
-    ) -> TypeIIReport:
-        unpacker = _BitUnpacker(data)
+    def _unpack_layer(unpacker: _BitUnpacker, cfg: TypeIIConfig) -> LayerReport:
         beam_l_bits = int(np.ceil(np.log2(cfg.n1 * cfg.o1)))
         beam_m_bits = int(np.ceil(np.log2(cfg.n2 * cfg.o2)))
         beam_indices = [
@@ -399,8 +514,7 @@ class TypeIICodebook:
                 phase_indices[sb, k] = unpacker.read(cfg.phase_bits)
 
         bits_part1, bits_part2 = TypeIICodebook._count_bits(nonzero, cfg)
-        return TypeIIReport(
-            config=cfg,
+        return LayerReport(
             beam_indices=beam_indices,
             wideband_indices=wideband_indices,
             subband_indices=subband_indices,
@@ -409,6 +523,21 @@ class TypeIICodebook:
             nonzero_mask=nonzero,
             bits_part1=bits_part1,
             bits_part2=bits_part2,
+        )
+
+    @staticmethod
+    def _unpack_fields(
+        data: bytes,
+        cfg: TypeIIConfig,
+        n_subcarriers: int,
+        subband_size: int,
+        rank: int = 1,
+    ) -> TypeIIReport:
+        unpacker = _BitUnpacker(data)
+        layers = tuple(TypeIICodebook._unpack_layer(unpacker, cfg) for _ in range(rank))
+        return TypeIIReport(
+            config=cfg,
+            layers=layers,
             n_subcarriers=n_subcarriers,
             subband_size=subband_size,
         )
@@ -416,25 +545,47 @@ class TypeIICodebook:
     @staticmethod
     def unpack_report(payload: bytes) -> TypeIIReport:
         """Inverse of :meth:`pack_report` (with header)."""
-        size = _PACK_HEADER.size
-        if len(payload) < size:
+        if len(payload) < _PACK_HEADER_V1.size:
             raise ValueError("PMI payload shorter than its header.")
-        (
-            magic,
-            version,
-            n1,
-            n2,
-            o1,
-            o2,
-            num_beams_l,
-            n_psk,
-            n_subbands,
-            subband_amplitude,
-            n_subcarriers,
-            subband_size,
-        ) = _PACK_HEADER.unpack(payload[:size])
-        if magic != _PACK_MAGIC or version != _PACK_VERSION:
+        magic, version = struct.unpack("<5sB", payload[:6])
+        if magic != _PACK_MAGIC:
             raise ValueError("Bad Type-II PMI payload header.")
+        if version == 1:
+            (
+                _,
+                _,
+                n1,
+                n2,
+                o1,
+                o2,
+                num_beams_l,
+                n_psk,
+                n_subbands,
+                subband_amplitude,
+                n_subcarriers,
+                subband_size,
+            ) = _PACK_HEADER_V1.unpack(payload[: _PACK_HEADER_V1.size])
+            rank = 1
+            offset = _PACK_HEADER_V1.size
+        elif version == _PACK_VERSION:
+            (
+                _,
+                _,
+                n1,
+                n2,
+                o1,
+                o2,
+                num_beams_l,
+                n_psk,
+                n_subbands,
+                subband_amplitude,
+                rank,
+                n_subcarriers,
+                subband_size,
+            ) = _PACK_HEADER.unpack(payload[: _PACK_HEADER.size])
+            offset = _PACK_HEADER.size
+        else:
+            raise ValueError(f"Unsupported Type-II PMI payload version {version}.")
         cfg = TypeIIConfig(
             n1=n1,
             n2=n2,
@@ -444,5 +595,8 @@ class TypeIICodebook:
             n_psk=n_psk,
             n_subbands=n_subbands,
             subband_amplitude=bool(subband_amplitude),
+            rank=rank,
         )
-        return TypeIICodebook._unpack_fields(payload[size:], cfg, n_subcarriers, subband_size)
+        return TypeIICodebook._unpack_fields(
+            payload[offset:], cfg, n_subcarriers, subband_size, rank=rank
+        )
