@@ -77,6 +77,13 @@ test(link): cover the 256-QAM CQI table
 3. Extend `tests/test_models_api.py` so the preset is covered by the bitstream round-trip.
 4. Document the codec in `docs/architecture.md` and regenerate `BENCHMARK.md`.
 
+## Releasing
+
+Releases are cut by maintainers. `pip install csicodec` is served by PyPI through OIDC
+Trusted Publishing — there is no API token in the repository. The full checklist, the
+one-time trusted-publisher setup and the troubleshooting table are in
+[docs/releasing.md](docs/releasing.md).
+
 ## Reporting security issues
 
 Please do **not** open a public issue for security problems. See [SECURITY.md](SECURITY.md).
