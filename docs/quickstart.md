@@ -36,6 +36,7 @@ preset/shape metadata that a real system configures via RRC signalling).
 | `type2-nr` | TS 38.214 Type-II (L=4, 8-PSK) | PMI fields | Analytic codebook, bit-exact packing |
 | `csinet-8bit` | CsiNet (Wen et al., 2018) | 128 symbols | Reproduction baseline |
 | `crnet-8bit` | CRNet (Lu et al., 2020) | 128 symbols | Multi-resolution baseline |
+| `transnet-8bit` | TransNet (Cui et al., 2022) | 128 symbols | Patch-token transformer baseline |
 | `vae-4bit` | Mobility-robust VAE | 256 symbols | 4-bit QAT |
 | `vae-8bit` | Mobility-robust VAE | 256 symbols | 8-bit QAT |
 | `vae-16bit` | Mobility-robust VAE | 256 symbols | 16-bit QAT |
