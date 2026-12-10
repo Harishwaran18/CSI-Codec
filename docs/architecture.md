@@ -103,6 +103,7 @@ NMSE and cosine similarity.
 | `type2-nr` | `TypeIICodebook` | PMI fields | Analytic, no training |
 | `csinet-8bit` | `CsiNet` | 128 floats | 3 stride-2 convs + RefineNet decoder |
 | `crnet-8bit` | `CRNet` | 128 floats | `1x9/9x1` and `1x5/5x1` multi-resolution blocks |
+| `transnet-8bit` | `TransNet` | 128 floats | `4x4` patch tokens, 2 pre-norm MHSA blocks each way |
 | `vae-4bit`/`8bit`/`16bit` | `MobilityRobustVAE` | 256 floats | Spectral-normalised encoder, Gaussian latent |
 
 ### Quantization-aware training
