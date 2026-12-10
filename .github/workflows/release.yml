@@ -58,6 +58,13 @@ jobs:
           name: dist
           path: dist
 
+      - name: Create the release if the tag has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 ||
+            gh release create "${GITHUB_REF_NAME}" --generate-notes --verify-tag
+
       - name: Attach distributions to the release
         env:
           GH_TOKEN: ${{ github.token }}

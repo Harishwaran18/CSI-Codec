@@ -86,3 +86,29 @@
 - Neural codecs are trained briefly for the reference benchmark; published CsiNet accuracy
   requires the full COST2100 protocol (`csicodec train --epochs 300`).
 - DeepMIMO/COST2100 data are optional: the offline generators are clearly labelled.
+
+## Session log — 2026-12-10 (v0.2.0)
+
+### Shipped
+
+- **Rank-2 Type-II reporting** (`#13`) — per-layer beams, bitmap, strongest coefficient and
+  Part-2 payload; greedy successive-cancellation encoding against the residual keeps the two
+  layers orthogonal; pack format v2 with v1 backward compatibility. `TypeIIConfig(rank=2)`
+  (alias `n_layers`) reports 400 bits versus 232 at rank 1 on the 32-port UPA.
+- **TransNet baseline** (`#16`) — `transnet-8bit` at 1062 bits/report, 0.89 dB NMSE,
+  13.8% retained throughput; registered with the existing QAT quantizer.
+- **Benchmark JSON Schema** (`#12`, contributor PR `#11` by @TheNinoDev) — draft 2020-12
+  contract validated in CI, so `artifacts/benchmark.json` cannot drift.
+- **Sionna RT export recipe** (`#14`) — `contrib/sionna_csicodec_export.py` with `--scene`,
+  `--from-npz` and `--synthetic`; Sionna stays optional and the archive is tagged
+  `domain="ray_traced"`.
+- **PyPI Trusted Publishing** (`#15`) — OIDC `publish-pypi` job with PEP 740 attestations,
+  armed by the `PYPI_PUBLISH` repository variable; `docs/releasing.md` documents the setup.
+
+### Notes
+
+- `BENCHMARK.md` regenerated on the full protocol; pre-existing rows reproduced to rounding,
+  which is the reproducibility check for the new row.
+- Test suite: 48 → 55 tests. `ruff`, `ruff format`, `mypy` clean on the merged tree.
+- Repository settings (description, topics, Pages) still need the manual pass in
+  `docs/github-profile.md`: the automation token has no `administration` scope.

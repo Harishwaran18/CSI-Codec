@@ -18,6 +18,7 @@ Reproducible neural CSI-feedback compression for 5G NR massive MIMO, with an ope
 | [Type-II codebook](type2_codebook.md) | TS 38.214 Clause 5.2.2.2.3 mapping |
 | [Shift robustness](shift_robustness.md) | Mobility, scatterer and measured-like shift |
 | [Release report template](release_report_template.md) | Validation report skeleton used for every release |
+| [Releasing](releasing.md) | Version bump, tag, PyPI trusted publishing and verification |
 | [Publishing checklist](github-profile.md) | Repo settings, profile README and growth checklist |
 
 ## What the package gives you
