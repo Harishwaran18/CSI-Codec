@@ -1,4 +1,4 @@
-"""Command-line interface: ``csicodec {info,benchmark,verify-csinet,train,evaluate,export}``."""
+"""Command-line interface for CSI codec training, evaluation and export."""
 
 from __future__ import annotations
 
@@ -105,6 +105,11 @@ def _build_parser() -> argparse.ArgumentParser:
     export.add_argument("--n-samples", type=int, default=256)
     export.add_argument("--velocity-kmh", type=float, default=0.0)
     export.add_argument("--seed", type=int, default=42)
+
+    onnx = sub.add_parser("export-onnx", help="Export neural encoder and decoder ONNX graphs.")
+    onnx.add_argument("--preset", default="vae-8bit", choices=sorted(PRESETS))
+    onnx.add_argument("--out", type=Path, required=True)
+    onnx.add_argument("--checkpoint", type=Path, default=None)
 
     return parser
 
@@ -465,6 +470,24 @@ def _cmd_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_export_onnx(args: argparse.Namespace) -> int:
+    from csicodec.export.onnx import export_onnx
+
+    try:
+        import onnx  # noqa: F401
+        import onnxscript  # noqa: F401
+    except ImportError:
+        print("ONNX export requires csicodec[onnx].", file=sys.stderr)
+        return 2
+    try:
+        encoder, decoder = export_onnx(args.preset, args.out, checkpoint=args.checkpoint)
+    except NotImplementedError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(f"Exported encoder to {encoder} and decoder to {decoder}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     handlers = {
@@ -474,6 +497,7 @@ def main(argv: list[str] | None = None) -> int:
         "train": _cmd_train,
         "evaluate": _cmd_evaluate,
         "export": _cmd_export,
+        "export-onnx": _cmd_export_onnx,
     }
     return handlers[args.command](args)
 
