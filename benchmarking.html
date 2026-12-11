@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>benchmarking — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="benchmarking">Benchmarking</h1>
+<p><code>BENCHMARK.md</code> is a generated artifact, not a hand-edited table.</p>
+<h2 id="reproduce">Reproduce</h2>
+<pre><code class="language-bash">csicodec benchmark --n-train 512 --n-val 64 --n-test 32 --train-epochs 20 \
+  --seed 42 --write-markdown
+</code></pre>
+<p>Outputs:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Artifact</th>
+<th style="text-align: left;">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>artifacts/benchmark.json</code></td>
+<td style="text-align: left;">Full results, config, provenance, mobility breakdown</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>artifacts/pareto_frontier.png</code></td>
+<td style="text-align: left;">Overhead vs throughput-retained frontier</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>BENCHMARK.md</code></td>
+<td style="text-align: left;">Human-readable tables regenerated from the run</td>
+</tr>
+</tbody>
+</table>
+<h2 id="machine-readable-contract">Machine-readable contract</h2>
+<p><code>artifacts/benchmark.json</code> is described by
+<a href="../schemas/benchmark.schema.json"><code>schemas/benchmark.schema.json</code></a> (JSON Schema draft
+2020-12). The schema covers <code>config</code>, <code>provenance</code>, every <code>results[]</code> row and the
+<code>mobility{}</code> breakdown. The <code>benchmark-smoke</code> CI job validates the freshly generated file
+against it, and the same check runs locally in
+<code>tests/test_cli.py::test_benchmark_writes_artifacts</code>:</p>
+<pre><code class="language-bash">pytest -q tests/test_cli.py::test_benchmark_writes_artifacts
+</code></pre>
+<h2 id="what-is-measured">What is measured</h2>
+<ol>
+<li><strong>Feedback overhead</strong> — payload bits per CSI report. Neural presets report the real
+   arithmetic-coded payload length; <code>type2-nr</code> additionally reports the analytic TS 38.214
+   PMI size (<code>report.bits_total</code>).</li>
+<li><strong>Fidelity</strong> — NMSE (dB) and cosine similarity on the raw angular-delay scale, so the
+   min-max/standardisation DC offset cannot inflate the score.</li>
+<li><strong>Link-level throughput</strong> — reconstructed CSI drives MRT precoding; the realized SINR
+   selects a CQI from TS 38.214 Table 5.2.2.1-2, and Clause 5.1.3.2 gives the TBS. The
+   retained spectral efficiency is the ratio against perfect CSI.</li>
+<li><strong>Mobility</strong> — the same codec is evaluated on 30/60/120 km/h splits with normalisation
+   statistics fitted on the static test split.</li>
+</ol>
+<h2 id="rules">Rules</h2>
+<ul>
+<li>Never hand-edit <code>BENCHMARK.md</code>; CI regenerates it on demand.</li>
+<li>Any change that alters a number must include the regenerated file and the exact command.</li>
+<li>Report the commit SHA, hardware and command when submitting a benchmark issue.</li>
+<li>Synthetic fallbacks must stay labelled: <code>bundle.metadata["synthetic"] is True</code>.</li>
+</ul>
+<h2 id="interpreting-short-runs">Interpreting short runs</h2>
+<p>The default run is CPU-friendly (512 training samples, 20 QAT epochs). It verifies the full
+pipeline end to end and is <em>not</em> a claim about converged accuracy. For published-quality
+numbers, train for hundreds of epochs on the full dataset:</p>
+<pre><code class="language-bash">csicodec train --preset csinet-8bit --epochs 300 --n-train 4096
+csicodec verify-csinet --scenario indoor --ratio 1/16 --checkpoint checkpoints/csinet-8bit.pt
+</code></pre></body></html>

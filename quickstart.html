@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quickstart — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="quickstart">Quickstart</h1>
+<h2 id="install">Install</h2>
+<pre><code class="language-bash">pip install -e &quot;.[dev,viz]&quot;     # from a clone
+# or, once published:
+pip install csicodec
+</code></pre>
+<p><code>csicodec</code> needs Python 3.10+, NumPy, SciPy and PyTorch. DeepMIMO and matplotlib are
+optional extras (<code>[data]</code>, <code>[viz]</code>).</p>
+<h2 id="first-bitstream">First bitstream</h2>
+<pre><code class="language-python">import numpy as np
+from csicodec import CSICodec
+
+codec = CSICodec.load(&quot;vae-8bit&quot;)                 # deterministic reference weights
+h = np.random.default_rng(42).uniform(0, 1, size=(4, 2, 32, 32)).astype(np.float32)
+
+bitstream, bits_per_report = codec.compress_bits(h)
+h_hat = codec.decompress_bits(bitstream, shape=h.shape)
+
+print(f&quot;{bits_per_report:.0f} bits/report, reconstruction {h_hat.shape}&quot;)
+</code></pre>
+<p><code>bits_per_report</code> counts the quantized latent payload only (the container header holds
+preset/shape metadata that a real system configures via RRC signalling).</p>
+<h2 id="presets">Presets</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Preset</th>
+<th style="text-align: left;">Codec</th>
+<th style="text-align: left;">Latent</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>type2-nr</code></td>
+<td style="text-align: left;">TS 38.214 Type-II (L=4, 8-PSK)</td>
+<td style="text-align: left;">PMI fields</td>
+<td style="text-align: left;">Analytic codebook, bit-exact packing</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>csinet-8bit</code></td>
+<td style="text-align: left;">CsiNet (Wen et al., 2018)</td>
+<td style="text-align: left;">128 symbols</td>
+<td style="text-align: left;">Reproduction baseline</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>crnet-8bit</code></td>
+<td style="text-align: left;">CRNet (Lu et al., 2020)</td>
+<td style="text-align: left;">128 symbols</td>
+<td style="text-align: left;">Multi-resolution baseline</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>transnet-8bit</code></td>
+<td style="text-align: left;">TransNet (Cui et al., 2022)</td>
+<td style="text-align: left;">128 symbols</td>
+<td style="text-align: left;">Patch-token transformer baseline</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>vae-4bit</code></td>
+<td style="text-align: left;">Mobility-robust VAE</td>
+<td style="text-align: left;">256 symbols</td>
+<td style="text-align: left;">4-bit QAT</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>vae-8bit</code></td>
+<td style="text-align: left;">Mobility-robust VAE</td>
+<td style="text-align: left;">256 symbols</td>
+<td style="text-align: left;">8-bit QAT</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>vae-16bit</code></td>
+<td style="text-align: left;">Mobility-robust VAE</td>
+<td style="text-align: left;">256 symbols</td>
+<td style="text-align: left;">16-bit QAT</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">csicodec info
+</code></pre>
+<h2 id="train-and-evaluate">Train and evaluate</h2>
+<pre><code class="language-bash"># 20 QAT epochs on a deterministic DeepMIMO-style suite
+csicodec train --preset vae-8bit --epochs 20
+
+# Zero-shot mobility / shift evaluation
+csicodec evaluate --preset vae-8bit --checkpoint checkpoints/vae-8bit.pt
+
+# Full overhead-throughput benchmark (regenerates BENCHMARK.md)
+csicodec benchmark --write-markdown
+</code></pre>
+<h2 id="reproduce-the-benchmark">Reproduce the benchmark</h2>
+<pre><code class="language-bash">csicodec benchmark --n-train 512 --n-val 64 --n-test 32 --train-epochs 20 \
+  --seed 42 --write-markdown
+</code></pre>
+<p>Artifacts land in <code>artifacts/</code>: <code>benchmark.json</code>, <code>pareto_frontier.png</code> and the regenerated
+<code>BENCHMARK.md</code>.</p>
+<h2 id="export-channels-for-offline-use">Export channels for offline use</h2>
+<pre><code class="language-bash">csicodec export --out data/deepmimo_demo.npz --n-samples 256
+</code></pre>
+<p>The archive carries the scenario, carrier frequency, UE velocity, split seed and an explicit
+provenance tag, so it can be loaded back without ambiguity:</p>
+<pre><code class="language-python">from csicodec.data.deepmimo import load_deepmimo_export
+
+bundles = load_deepmimo_export(&quot;data/deepmimo_demo.npz&quot;)
+print(bundles[&quot;test&quot;].domain)      # ChannelDomain.RAY_TRACED
+</code></pre>
+<h3 id="bring-your-own-ray-tracer">Bring your own ray tracer</h3>
+<p><code>contrib/sionna_csicodec_export.py</code> converts <a href="https://nvlabs.github.io/sionna/">Sionna RT</a>
+paths into the same archive, so a scene you traced on a GPU box feeds straight into the
+benchmark:</p>
+<pre><code class="language-bash">pip install sionna                                        # optional, ~1 GB with TensorFlow
+python contrib/sionna_csicodec_export.py --scene --n-samples 512 --out data/sionna_rt.npz
+python contrib/sionna_csicodec_export.py --from-npz cir.npz --out data/sionna_rt.npz
+python contrib/sionna_csicodec_export.py --synthetic --out /tmp/sionna_rt.npz   # no Sionna
+</code></pre>
+<p>The result loads with <code>load_deepmimo_export()</code> and is tagged <code>domain="ray_traced"</code>, so the
+provenance guard accepts it and <code>csicodec benchmark --data data/sionna_rt.npz</code> reports your
+scene instead of the built-in generator.</p></body></html>

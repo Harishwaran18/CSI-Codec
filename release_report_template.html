@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>release_report_template — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="release-validation-report-vxyz">Release validation report — vX.Y.Z</h1>
+<blockquote>
+<p>Copy this file to <code>reports/vX.Y.Z.md</code>, fill in every section, and link it from the GitHub
+release. An empty section is a blocker: the report is the evidence that the release is
+reproducible.</p>
+</blockquote>
+<h2 id="1-release-identity">1. Release identity</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Version / tag</td>
+<td style="text-align: left;"><code>vX.Y.Z</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Commit SHA</td>
+<td style="text-align: left;"><code>…</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Release date</td>
+<td style="text-align: left;"><code>YYYY-MM-DD</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Release manager</td>
+<td style="text-align: left;"><code>@…</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">PyPI artifact</td>
+<td style="text-align: left;"><code>csicodec-X.Y.Z-py3-none-any.whl</code> (sha256 <code>…</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-environment">2. Environment</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Item</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Python</td>
+<td style="text-align: left;"><code>3.11.x</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">NumPy / SciPy / PyTorch</td>
+<td style="text-align: left;"><code>…</code> / <code>…</code> / <code>…</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">OS / CPU</td>
+<td style="text-align: left;"><code>…</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">GPU</td>
+<td style="text-align: left;">none (CPU reference run)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-quality-gates">3. Quality gates</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Gate</th>
+<th style="text-align: left;">Command</th>
+<th style="text-align: left;">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Lint</td>
+<td style="text-align: left;"><code>ruff check src tests examples contrib</code></td>
+<td style="text-align: left;">☐ pass</td>
+</tr>
+<tr>
+<td style="text-align: left;">Format</td>
+<td style="text-align: left;"><code>ruff format --check src tests examples contrib</code></td>
+<td style="text-align: left;">☐ pass</td>
+</tr>
+<tr>
+<td style="text-align: left;">Types</td>
+<td style="text-align: left;"><code>mypy src/csicodec</code></td>
+<td style="text-align: left;">☐ pass</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tests</td>
+<td style="text-align: left;"><code>pytest -q</code></td>
+<td style="text-align: left;">☐ <code>__ passed</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Coverage</td>
+<td style="text-align: left;"><code>pytest --cov=csicodec</code></td>
+<td style="text-align: left;">☐ <code>__ %</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Dependency audit</td>
+<td style="text-align: left;"><code>pip-audit</code></td>
+<td style="text-align: left;">☐ no findings</td>
+</tr>
+<tr>
+<td style="text-align: left;">Wheel install</td>
+<td style="text-align: left;"><code>pip install --no-index --find-links dist csicodec</code></td>
+<td style="text-align: left;">☐ import ok</td>
+</tr>
+<tr>
+<td style="text-align: left;">Benchmark smoke</td>
+<td style="text-align: left;"><code>csicodec benchmark --n-train 32 --train-epochs 1</code></td>
+<td style="text-align: left;">☐ artifacts written</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-benchmark-snapshot">4. Benchmark snapshot</h2>
+<p>Command:</p>
+<pre><code class="language-bash">csicodec benchmark --n-train 1024 --n-val 64 --n-test 32 --train-epochs 150 \
+  --seed 42 --write-markdown
+</code></pre>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Codec</th>
+<th style="text-align: center;">Bits / report</th>
+<th style="text-align: center;">NMSE (dB)</th>
+<th style="text-align: center;">Cosine</th>
+<th style="text-align: center;">Throughput retained</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Perfect CSI</td>
+<td style="text-align: center;">—</td>
+<td style="text-align: center;">0.00</td>
+<td style="text-align: center;">1.000</td>
+<td style="text-align: center;">100.0%</td>
+</tr>
+<tr>
+<td style="text-align: left;">type2-nr</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">csinet-8bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">crnet-8bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">vae-4bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">vae-8bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">vae-16bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+</tbody>
+</table>
+<p>Attach <code>artifacts/benchmark.json</code> and <code>artifacts/pareto_frontier.png</code>.</p>
+<h2 id="5-mobility-shift-snapshot">5. Mobility / shift snapshot</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Codec</th>
+<th style="text-align: center;">static</th>
+<th style="text-align: center;">30 km/h</th>
+<th style="text-align: center;">60 km/h</th>
+<th style="text-align: center;">120 km/h</th>
+<th style="text-align: center;">measured_like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">csinet-8bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+<tr>
+<td style="text-align: left;">vae-8bit</td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-changes-in-this-release">6. Changes in this release</h2>
+<ul>
+<li>Features:</li>
+<li>Fixes:</li>
+<li>Breaking changes:</li>
+<li>Deprecations:</li>
+</ul>
+<h2 id="7-known-issues">7. Known issues</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Issue</th>
+<th style="text-align: left;">Impact</th>
+<th style="text-align: left;">Workaround</th>
+<th style="text-align: left;">Tracking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-sign-off">8. Sign-off</h2>
+<ul>
+<li>[ ] All gates above pass on the tagged commit.</li>
+<li>[ ] <code>BENCHMARK.md</code> regenerated on the tagged commit and committed.</li>
+<li>[ ] <code>CHANGELOG.md</code> updated.</li>
+<li>[ ] <code>CITATION.cff</code> version bumped.</li>
+<li>[ ] Release notes published with this report attached.</li>
+</ul>
+<p>Signed-off-by: <code>@…</code> on <code>YYYY-MM-DD</code>.</p></body></html>

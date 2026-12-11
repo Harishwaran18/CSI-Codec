@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>index — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="csi-codec-documentation">csi-codec documentation</h1>
+<p>Reproducible neural CSI-feedback compression for 5G NR massive MIMO, with an open
+3GPP TS 38.214 Type-II codebook reference and an end-to-end downlink link-level simulator.</p>
+<p><a href="https://github.com/Harishwaran18/CSI-Codec/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Harishwaran18/CSI-Codec/actions/workflows/ci.yml/badge.svg" /></a>
+<a href="../LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" /></a>
+<a href="../pyproject.toml"><img alt="Python" src="https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue" /></a></p>
+<h2 id="start-here">Start here</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Document</th>
+<th style="text-align: left;">What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="quickstart.md">Quickstart</a></td>
+<td style="text-align: left;">Install, first bitstream, CLI walkthrough</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="architecture.md">Architecture</a></td>
+<td style="text-align: left;">End-to-end pipeline, models, entropy coding</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="api.md">API reference</a></td>
+<td style="text-align: left;"><code>CSICodec</code>, presets, metrics, codebook</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="benchmarking.md">Benchmarking</a></td>
+<td style="text-align: left;">How <code>BENCHMARK.md</code> is produced and how to reproduce it</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="type2_codebook.md">Type-II codebook</a></td>
+<td style="text-align: left;">TS 38.214 Clause 5.2.2.2.3 mapping</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="shift_robustness.md">Shift robustness</a></td>
+<td style="text-align: left;">Mobility, scatterer and measured-like shift</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="release_report_template.md">Release report template</a></td>
+<td style="text-align: left;">Validation report skeleton used for every release</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="releasing.md">Releasing</a></td>
+<td style="text-align: left;">Version bump, tag, PyPI trusted publishing and verification</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="github-profile.md">Publishing checklist</a></td>
+<td style="text-align: left;">Repo settings, profile README and growth checklist</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-package-gives-you">What the package gives you</h2>
+<ul>
+<li><strong>One API, many codecs</strong> — <code>CSICodec.load("vae-8bit")</code> and friends, with exact
+  arithmetic-coded bitstreams instead of entropy estimates.</li>
+<li><strong>Standards anchor</strong> — a readable TS 38.214 Type-II codebook with bit-exact PMI packing.</li>
+<li><strong>Throughput, not just NMSE</strong> — reconstructed CSI is fed through CQI selection and
+  Clause 5.1.3.2 TBS computation to report retained spectral efficiency.</li>
+<li><strong>Provenance enforcement</strong> — ray-traced, COST2100-simulated and measured-like channels can
+  never be mixed silently.</li>
+<li><strong>Offline-first</strong> — deterministic seeds, no paid APIs, CPU-friendly tests.</li>
+</ul>
+<h2 id="contributing">Contributing</h2>
+<p>See <a href="../CONTRIBUTING.md">CONTRIBUTING.md</a> and the
+<a href="https://github.com/Harishwaran18/CSI-Codec/issues?q=is%3Aissue+is%3Aopen">open issues</a>.
+Good first issues are labelled <code>good first issue</code>.</p></body></html>

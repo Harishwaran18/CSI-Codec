@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>github-profile — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="publishing-checklist-repo-settings-and-github-profile">Publishing checklist — repo settings and GitHub profile</h1>
+<p>This page is the maintainer's checklist for making the project discoverable. The repository
+content is ready; the items below are one-time settings that need a browser (or a token with
+<code>administration</code> scope).</p>
+<h2 id="0-already-done-from-the-repository-side">0. Already done from the repository side</h2>
+<ul>
+<li><code>main</code> is pushed and green: CI (3 Python versions × lint/mypy/pytest), dependency audit,
+  wheel + sdist build, benchmark smoke test, and the Docs workflow all pass.</li>
+<li><code>v0.2.0</code> is tagged and released with the wheel and sdist attached: rank-2 Type-II,
+  <code>transnet-8bit</code>, the Sionna RT recipe, the benchmark JSON Schema and PyPI trusted
+  publishing (<code>v0.1.0</code> remains available with <code>csicodec-0.1.0-py3-none-any.whl</code>).</li>
+<li>The <code>gh-pages</code> branch exists (rendered docs). The five contributor-ready issues from
+  v0.1.0 are closed; new <code>good first issue</code> items should be opened as the roadmap advances.</li>
+</ul>
+<p>The automation token used to publish the repository is a GitHub App integration without the
+<code>administration</code> permission, so the settings below must be applied once by hand.</p>
+<h2 id="1-repository-settings">1. Repository settings</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Description</td>
+<td style="text-align: left;"><code>Reproducible neural CSI-feedback compression for 5G NR massive MIMO — open TS 38.214 Type-II codebook, 4/8/16-bit QAT, exact arithmetic entropy coding and a link-level throughput simulator.</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Website</td>
+<td style="text-align: left;"><code>https://harishwaran18.github.io/CSI-Codec/</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Topics</td>
+<td style="text-align: left;"><code>5g-nr</code> <code>massive-mimo</code> <code>csi-feedback</code> <code>deep-learning</code> <code>pytorch</code> <code>quantization</code> <code>entropy-coding</code> <code>wireless-communications</code> <code>mimo</code> <code>codebook</code> <code>3gpp</code> <code>signal-processing</code> <code>reproducible-research</code> <code>telecommunications</code> <code>benchmark</code> <code>python</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Discussions</td>
+<td style="text-align: left;">Enabled</td>
+</tr>
+<tr>
+<td style="text-align: left;">Wiki</td>
+<td style="text-align: left;">Disabled (docs live in <code>docs/</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;">Social preview</td>
+<td style="text-align: left;">Upload <code>docs/assets/social-preview.png</code> (Settings → General → Social preview)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="enable-github-pages">Enable GitHub Pages</h3>
+<p>The <code>Docs</code> workflow already publishes the rendered Markdown to the <code>gh-pages</code> branch on every
+push to <code>main</code>. To serve it: Settings → Pages → <strong>Source: Deploy from a branch</strong> → branch
+<code>gh-pages</code>, folder <code>/ (root)</code>. The site then appears at
+<code>https://harishwaran18.github.io/CSI-Codec/</code>.</p>
+<h3 id="protect-main">Protect <code>main</code></h3>
+<p>Settings → Branches → add a rule for <code>main</code>:</p>
+<ul>
+<li>Require a pull request before merging (1 approval)</li>
+<li>Require status checks: <code>lint + typecheck (py3.11)</code>, <code>pytest (py3.11)</code>,
+  <code>audit + wheel build</code>, <code>benchmark smoke test</code></li>
+<li>Require linear history</li>
+</ul>
+<h2 id="2-profile-readme">2. Profile README</h2>
+<p>GitHub renders <code>README.md</code> from a repository named exactly like your username
+(<code>Harishwaran18/Harishwaran18</code>) at the top of your profile. Create it as a <strong>public</strong> repo and
+paste the content below.</p>
+<pre><code class="language-markdown">### Hi, I'm Harishwaran 👋
+
+Electronics &amp; Communication Engineering undergrad working on automotive embedded systems,
+ADAS, edge AI and wireless communication.
+
+**Currently building:** [csi-codec](https://github.com/Harishwaran18/CSI-Codec) — a
+reproducible neural CSI-feedback compression suite for 5G NR massive MIMO with an open
+3GPP TS 38.214 Type-II codebook, exact arithmetic entropy coding and a link-level
+throughput simulator.
+
+#### Featured projects
+
+| Project | What it does | Stack |
+| :--- | :--- | :--- |
+| [CSI-Codec](https://github.com/Harishwaran18/CSI-Codec) | Neural CSI feedback + 3GPP Type-II codebook + link-level simulator | Python, PyTorch, NumPy |
+| ... | ... | ... |
+
+#### Toolbox
+
+`Python` · `C++` · `MATLAB` · `PyTorch` · `NumPy` · `Embedded C` · `RTOS` · `Git`
+
+#### GitHub stats
+
+![Harishwaran's GitHub stats](https://github-readme-stats.vercel.app/api?username=Harishwaran18&amp;show_icons=true&amp;hide_title=true)
+![Top languages](https://github-readme-stats.vercel.app/api/top-langs/?username=Harishwaran18&amp;layout=compact)
+
+#### Let's collaborate
+
+Open to open-source collaboration on wireless communication, edge AI and embedded systems.
+If you find something useful, a ⭐ helps other people find it too.
+</code></pre>
+<h2 id="3-growth-checklist-repeatable">3. Growth checklist (repeatable)</h2>
+<ol>
+<li><strong>Pin</strong> <code>CSI-Codec</code> on your profile (Profile → Customize your pins).</li>
+<li><strong>Publish a release</strong> (<code>git tag v0.1.0 &amp;&amp; git push origin v0.1.0</code>) so the repo shows a
+   release and the docs badge resolves.</li>
+<li><strong>Open 3–5 <code>good first issue</code> issues</strong> — issues labelled for newcomers convert visitors
+   into contributors.</li>
+<li><strong>Write one short post</strong> (blog, LinkedIn, Reddit r/DSP or r/wireless) explaining the
+   "real bitstream instead of an entropy estimate" idea; link the repo and the docs site.</li>
+<li><strong>Submit the DeepMIMO/Sionna exporter</strong> (<code>contrib/deepmimo_csicodec_export.py</code>) upstream —
+   an accepted upstream PR is the strongest external signal.</li>
+<li><strong>Keep <code>BENCHMARK.md</code> fresh</strong> — a benchmark that is regenerated by CI signals an active
+   project.</li>
+</ol>
+<h2 id="4-what-makes-this-repository-rank-well">4. What makes this repository rank well</h2>
+<ul>
+<li>A one-line problem statement and a comparison table in the first screen of the README.</li>
+<li>Reproducible numbers with the exact command that produced them.</li>
+<li>CI badges that actually run (lint, types, tests, audit, wheel build, benchmark smoke).</li>
+<li><code>LICENSE</code>, <code>CITATION.cff</code>, issue forms, <code>CONTRIBUTING.md</code>, <code>CODE_OF_CONDUCT.md</code>,
+  <code>SECURITY.md</code> — all the signals GitHub's community health score checks.</li>
+<li>Documentation published to GitHub Pages.</li>
+</ul></body></html>

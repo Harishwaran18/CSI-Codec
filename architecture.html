@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>architecture — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="architecture">Architecture</h1>
+<p>This page describes how a CSI report travels through <code>csi-codec</code>, from a channel tensor to a
+bitstream, back to a precoder, and finally to a spectral-efficiency number.</p>
+<h2 id="design-goals">Design goals</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Goal</th>
+<th style="text-align: left;">Consequence in the code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Numbers must be reproducible</td>
+<td style="text-align: left;">Every generator, split and training run takes <code>seed</code>; no hidden globals</td>
+</tr>
+<tr>
+<td style="text-align: left;">Overhead must be real</td>
+<td style="text-align: left;">Latents are arithmetic-coded; <code>bits_per_report</code> is the serialized payload size</td>
+</tr>
+<tr>
+<td style="text-align: left;">Baselines must be comparable</td>
+<td style="text-align: left;">The 3GPP Type-II codebook shares the same data, splits and link simulator</td>
+</tr>
+<tr>
+<td style="text-align: left;">Data must be attributable</td>
+<td style="text-align: left;"><code>ChannelDomain</code> is mandatory on every bundle; mixing needs explicit labels</td>
+</tr>
+<tr>
+<td style="text-align: left;">Runs on a laptop</td>
+<td style="text-align: left;">CPU tests in ~4 s; the reference benchmark completes in minutes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="end-to-end-flow">End-to-end flow</h2>
+<pre><code class="language-mermaid">flowchart TD
+    subgraph data[Data layer]
+        A[DeepMIMO / COST2100 / measured-like channels] --&gt; B[2D DFT to angular-delay]
+        B --&gt; C[Standardise, clip at 3σ, map to 0..1]
+        C --&gt; D[Train / val / test + mobility + measured_like]
+    end
+    subgraph codec[Codec layer]
+        D --&gt; E{Type-II or neural?}
+        E --&gt;|Type-II| F[Beam selection, amplitude/phase quantisation, PMI packing]
+        E --&gt;|Neural| G[Encoder → latent → 4/8/16-bit QAT]
+        G --&gt; H[Adaptive arithmetic coder]
+    end
+    subgraph link[Link layer]
+        F --&gt; I[Precoder]
+        H --&gt; J[Decoded CSI Ĥ]
+        I --&gt; K[MRT precoding]
+        J --&gt; K
+        K --&gt; L[Effective SINR → CQI]
+        L --&gt; M[TS 38.214 §5.1.3.2 TBS]
+        M --&gt; N[Spectral efficiency, retained %]
+    end
+</code></pre>
+<h2 id="data-layer-csicodecdata">Data layer (<code>csicodec.data</code>)</h2>
+<h3 id="provenance">Provenance</h3>
+<p><code>CSIDatasetBundle</code> requires a <code>ChannelDomain</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Domain</th>
+<th style="text-align: left;">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>ray_traced</code></td>
+<td style="text-align: left;">Deterministic ray-traced or geometric multipath generation (DeepMIMO-style)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>simulated_cost2100</code></td>
+<td style="text-align: left;">COST2100 statistical model, real data or labelled fallback</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>measured_like</code></td>
+<td style="text-align: left;">Perturbed geometry / noise stand-in for measured captures</td>
+</tr>
+</tbody>
+</table>
+<p><code>validate_homogeneous_domain()</code> raises <code>ProvenanceError</code> when bundles with different domains
+are combined. <code>merge_with_explicit_labels()</code> is the only sanctioned way to mix them, and it
+keeps a per-sample domain vector.</p>
+<h3 id="angular-delay-representation">Angular-delay representation</h3>
+<pre><code class="language-python">from csicodec.data.preprocessing import spatial_freq_to_angular_delay
+
+h_ad = spatial_freq_to_angular_delay(h_sf, n_delay=32)   # (B, N_delay, N_tx) complex
+</code></pre>
+<p>Both transforms use <code>norm="ortho"</code>, so the transform is unitary and energy is preserved.
+Truncating to the first <code>N_delay</code> taps keeps the dominant delay spread; the rest is discarded
+exactly as in CsiNet-style preprocessing.</p>
+<h3 id="channel-model">Channel model</h3>
+<p><code>generate_channels()</code> builds dual-polarised UPA channels:</p>
+<ol>
+<li>A drop point draws <code>n_paths</code> azimuth/elevation angles, delay taps, phases and powers.</li>
+<li>Snapshots inside a drop share that geometry but differ by Doppler phase
+   (<code>f_d = v f_c / c</code>), small angular drift and thermal noise.</li>
+<li>Ports are ordered <code>[pol 0 spatial..., pol 1 spatial...]</code> with spatial index <code>i1*N2 + i2</code>,
+   matching 3GPP antenna-port numbering, so the Type-II codebook applies without reindexing.</li>
+</ol>
+<p>This matters: if every sample draws an independent geometry, the compression task becomes
+unlearnable and every codec collapses to predicting the mean.</p>
+<h3 id="splits">Splits</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Split</th>
+<th style="text-align: left;">Construction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>train</code> / <code>val</code> / <code>test</code></td>
+<td style="text-align: left;">Disjoint random subsets of one channel pool (COST2100-style)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>mobility_30kmh</code> / <code>_60kmh</code> / <code>_120kmh</code></td>
+<td style="text-align: left;">Same geometry, different Doppler</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>measured_like</code></td>
+<td style="text-align: left;">New geometry, +4 paths, 9° angular jitter, noise, <code>measured_like</code> tag</td>
+</tr>
+</tbody>
+</table>
+<h3 id="normalisation">Normalisation</h3>
+<p><code>standardize()</code> returns zero-mean/unit-variance statistics; values are clipped at ±3σ and
+affinely mapped to <code>[0, 1]</code>. <code>standardize_with()</code> applies statistics fitted on the training
+split to any other split, so shift studies never leak test statistics. <code>destandardize()</code> is
+the inverse used before every fidelity metric — otherwise the <code>[0, 1]</code> DC offset dominates
+NMSE and cosine similarity.</p>
+<h2 id="codec-layer">Codec layer</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Preset</th>
+<th style="text-align: left;">Class</th>
+<th style="text-align: left;">Latent</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>type2-nr</code></td>
+<td style="text-align: left;"><code>TypeIICodebook</code></td>
+<td style="text-align: left;">PMI fields</td>
+<td style="text-align: left;">Analytic, no training</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>csinet-8bit</code></td>
+<td style="text-align: left;"><code>CsiNet</code></td>
+<td style="text-align: left;">128 floats</td>
+<td style="text-align: left;">3 stride-2 convs + RefineNet decoder</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>crnet-8bit</code></td>
+<td style="text-align: left;"><code>CRNet</code></td>
+<td style="text-align: left;">128 floats</td>
+<td style="text-align: left;"><code>1x9/9x1</code> and <code>1x5/5x1</code> multi-resolution blocks</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>transnet-8bit</code></td>
+<td style="text-align: left;"><code>TransNet</code></td>
+<td style="text-align: left;">128 floats</td>
+<td style="text-align: left;"><code>4x4</code> patch tokens, 2 pre-norm MHSA blocks each way</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>vae-4bit</code>/<code>8bit</code>/<code>16bit</code></td>
+<td style="text-align: left;"><code>MobilityRobustVAE</code></td>
+<td style="text-align: left;">256 floats</td>
+<td style="text-align: left;">Spectral-normalised encoder, Gaussian latent</td>
+</tr>
+</tbody>
+</table>
+<h3 id="quantization-aware-training">Quantization-aware training</h3>
+<p><code>UniformQATQuantizer</code> uses a symmetric uniform grid with <code>levels = 2**(b-1) - 1</code> and a
+straight-through estimator:</p>
+<pre><code class="language-python">q = round(clip(z / step, -levels, levels))          # forward
+z_q = z + (q * step - z).detach()                   # backward: identity gradient
+</code></pre>
+<p>Because the decoder sees quantized inputs during training, it does not collapse when the same
+weights are used at inference with real quantization.</p>
+<h3 id="entropy-coding">Entropy coding</h3>
+<p><code>RangeEntropyCoder</code> is a 32-bit arithmetic coder with a PPM-style escape and adaptive
+frequency tables per context. Each symbol is a quantized latent integer in <code>[-levels, levels]</code>.
+<code>compress()</code> returns bytes; <code>len(payload) * 8</code> is the reported payload size. No entropy
+estimator is involved anywhere in the measurement path.</p>
+<h2 id="container-format">Container format</h2>
+<pre><code>+--------+-----------+------------------+------------------+
+| magic  | json_len  | JSON header      | arithmetic-coded |
+| 4 B    | 4 B       | json_len bytes   | payload          |
++--------+-----------+------------------+------------------+
+</code></pre>
+<p>The JSON header holds <code>preset</code>, <code>kind</code>, <code>bit_width</code>, <code>latent_shape</code>, <code>input_shape</code> and <code>seed</code>.
+It is excluded from <code>bits_per_report</code> on purpose: in a real system this metadata is configured
+by RRC (<code>CSI-ReportConfig</code>) rather than fed back per report.</p>
+<h2 id="link-layer-csicodecsimdownlink">Link layer (<code>csicodec.sim.downlink</code>)</h2>
+<ol>
+<li><strong>Precoding</strong> — MRT with the reconstructed channel (<code>w = ĥ / ||ĥ||</code>).</li>
+<li><strong>Effective SINR</strong> — evaluated against the <em>true</em> channel, so reconstruction error shows up
+   as interference.</li>
+<li><strong>CQI selection</strong> — the largest CQI whose required SINR is met, using TS 38.214
+   Table 5.2.2.1-2 (64-QAM) or 5.2.2.1-3 (256-QAM).</li>
+<li><strong>TBS</strong> — TS 38.214 Clause 5.1.3.2, including the <code>N_info &lt;= 3824</code> lookup and the
+   closed-form case above it.</li>
+<li><strong>Metrics</strong> — spectral efficiency (bps/Hz), BLER-violation rate and
+   <code>throughput_retained_percent</code> against perfect CSI.</li>
+</ol>
+<h2 id="evaluation-csicodeceval">Evaluation (<code>csicodec.eval</code>)</h2>
+<ul>
+<li><code>nmse_db</code>, <code>cosine_similarity</code>, <code>generalized_cosine_similarity</code></li>
+<li><code>evaluate_shift</code> — per-split fidelity and retained throughput, with normalisation fitted on
+  the reference split</li>
+<li><code>expected_calibration_error</code>, <code>reliability_curve</code></li>
+<li><code>pareto_frontier</code>, <code>plot_pareto_frontier</code></li>
+</ul>
+<h2 id="extending-the-package">Extending the package</h2>
+<ol>
+<li>Implement <code>encode</code>/<code>decode</code> on an <code>nn.Module</code> with a fixed <code>latent_shape</code>.</li>
+<li>Register a <code>CodecSpec</code> in <code>PRESETS</code> (<code>src/csicodec/api.py</code>).</li>
+<li>Add the preset to the round-trip test in <code>tests/test_models_api.py</code>.</li>
+<li>Regenerate <code>BENCHMARK.md</code> and document the codec here.</li>
+</ol>
+<h2 id="determinism-guarantees">Determinism guarantees</h2>
+<ul>
+<li><code>numpy.random.default_rng(seed)</code> everywhere; no legacy global RNG.</li>
+<li><code>torch.manual_seed(seed)</code> before model construction and before each training run.</li>
+<li>Split permutations are drawn from a dedicated generator seeded by the run seed.</li>
+<li>The same commit + command + seed reproduces the same <code>benchmark.json</code> on the same CPU
+  backend (floating-point reductions may differ across BLAS builds).</li>
+</ul>
+<h2 id="onnx-inference">ONNX inference</h2>
+<p>Install the optional extra with <code>pip install 'csicodec[onnx]'</code>, then export a neural preset:</p>
+<pre><code class="language-bash">csicodec export-onnx --preset vae-8bit --out artifacts/onnx
+</code></pre>
+<p>By default the graphs use the reference initialisation; pass <code>--checkpoint</code> to export
+compatible trained weights. Batch size <code>B</code> is dynamic. The spatial shape is fixed at the
+preset default of 32 × 32, using float32 tensors.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Input</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>encoder.onnx</code></td>
+<td><code>csi</code>: <code>(B, 2, 32, 32)</code> in <code>[0, 1]</code></td>
+<td><code>latent</code>: <code>(B, 16, 4, 4)</code> for VAE, <code>(B, 128)</code> otherwise</td>
+</tr>
+<tr>
+<td><code>decoder.onnx</code></td>
+<td><code>latent</code>: same shape as the encoder output</td>
+<td><code>csi</code>: <code>(B, 2, 32, 32)</code> in <code>[0, 1]</code></td>
+</tr>
+</tbody>
+</table>
+<p>These graphs implement continuous <code>encode()</code> and <code>decode()</code>, not the quantization and
+arithmetic coding used by <code>compress_bits()</code> and <code>decompress_bits()</code>. The Type-II
+codebook is not a neural preset and cannot be exported.</p></body></html>

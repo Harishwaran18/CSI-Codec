@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>type2_codebook — csi-codec</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem;
+       font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; border-radius: 8px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+table { border-collapse: collapse; } th, td { border: 1px solid #ddd; padding: .4rem .6rem; }
+a { color: #0b5fff; }
+nav { margin-bottom: 2rem; font-size: .9rem; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; }
+  pre { background: #161b22; } a { color: #58a6ff; }
+  th, td { border-color: #30363d; }
+}
+</style></head><body><nav><a href="index.html">csi-codec docs</a></nav>
+<h1 id="ts-38214-type-ii-codebook-reference">TS 38.214 Type-II codebook reference</h1>
+<p><code>csicodec.codebooks.TypeIICodebook</code> is a readable implementation of the enhanced Type-II
+codebook of <strong>3GPP TS 38.214 Clause 5.2.2.2.3</strong> for rank 1 and rank 2. It exists so that
+neural codecs have a standards-anchored baseline measured with the <em>same</em> channel data,
+splits and link simulator.</p>
+<pre><code class="language-python">from csicodec.codebooks import TypeIICodebook, TypeIIConfig
+
+codebook = TypeIICodebook(
+    TypeIIConfig(n1=8, n2=4, o1=4, o2=4, num_beams_l=4, n_psk=8, n_subbands=8)
+)
+report = codebook.encode_channel(h_sf)          # h_sf: (n_subcarriers, n_ports)
+precoder = codebook.decode_precoder(report)     # (n_subcarriers, n_layers, n_ports), unit norm
+print(report.beam_indices, report.bits_part1, report.bits_part2, report.bits_total)
+</code></pre>
+<h2 id="antenna-geometry">Antenna geometry</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Meaning</th>
+<th style="text-align: left;">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>N1</code>, <code>N2</code></td>
+<td style="text-align: left;">Vertical / horizontal ports per polarisation</td>
+<td style="text-align: left;">8, 4</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>O1</code>, <code>O2</code></td>
+<td style="text-align: left;">Beam oversampling factors</td>
+<td style="text-align: left;">4, 4</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>P_CSI-RS</code></td>
+<td style="text-align: left;"><code>2 * N1 * N2</code> ports</td>
+<td style="text-align: left;">64</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>L</code></td>
+<td style="text-align: left;">Shared spatial beams</td>
+<td style="text-align: left;">4</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>N_PSK</code></td>
+<td style="text-align: left;">Phase alphabet</td>
+<td style="text-align: left;">8</td>
+</tr>
+</tbody>
+</table>
+<p>Ports are ordered <code>[pol 0 spatial..., pol 1 spatial...]</code> with spatial index <code>i1 * N2 + i2</code>,
+matching the 3GPP antenna-port numbering used by the generator in
+<code>csicodec.data.deepmimo</code>.</p>
+<h2 id="beam-grid">Beam grid</h2>
+<p>Beams come from an oversampled 2D DFT grid:</p>
+<pre><code>v_{l,m} = v_l ⊗ h_m
+v_l[i]  = exp(j 2π l i / (N1 O1)) / sqrt(N1)
+h_m[j]  = exp(j 2π m j / (N2 O2)) / sqrt(N2)
+</code></pre>
+<p>The grid has <code>N1·O1 × N2·O2</code> entries. Beam selection keeps the <code>L</code> strongest beams shared by
+both polarisations, i.e. <code>2L</code> complex coefficients per subband.</p>
+<h2 id="reported-fields">Reported fields</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Symbol</th>
+<th style="text-align: left;">Bits</th>
+<th style="text-align: left;">Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Beam index, dimension 1</td>
+<td style="text-align: left;"><code>i_1,1</code></td>
+<td style="text-align: left;"><code>ceil(log2(N1·O1))</code></td>
+<td style="text-align: left;">5 bits for 8×4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Beam index, dimension 2</td>
+<td style="text-align: left;"><code>i_1,2</code></td>
+<td style="text-align: left;"><code>ceil(log2(N2·O2))</code></td>
+<td style="text-align: left;">4 bits for 4×4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Strongest coefficient</td>
+<td style="text-align: left;"><code>i_1,3</code></td>
+<td style="text-align: left;"><code>ceil(log2(2L))</code></td>
+<td style="text-align: left;">3 bits for L=4</td>
+</tr>
+<tr>
+<td style="text-align: left;">Non-zero bitmap</td>
+<td style="text-align: left;"><code>i_1,7</code></td>
+<td style="text-align: left;"><code>2L - 1</code></td>
+<td style="text-align: left;">strongest coefficient omitted</td>
+</tr>
+<tr>
+<td style="text-align: left;">Wideband amplitude</td>
+<td style="text-align: left;"><code>p^(1)</code></td>
+<td style="text-align: left;">3 bits × (2L−1)</td>
+<td style="text-align: left;">Table 5.2.2.2.3-2</td>
+</tr>
+<tr>
+<td style="text-align: left;">Subband amplitude</td>
+<td style="text-align: left;"><code>p^(2)</code></td>
+<td style="text-align: left;">1 bit × (2L−1) × N_sb</td>
+<td style="text-align: left;">Table 5.2.2.2.3-3</td>
+</tr>
+<tr>
+<td style="text-align: left;">Phase</td>
+<td style="text-align: left;"><code>φ</code></td>
+<td style="text-align: left;"><code>log2(N_PSK)</code> × (2L−1) × N_sb</td>
+<td style="text-align: left;">4-PSK or 8-PSK</td>
+</tr>
+</tbody>
+</table>
+<p>Amplitude alphabets:</p>
+<pre><code>p^(1) ∈ {1, 1/√2, 1/2, 1/(2√2), 1/4, 1/(4√2), 1/8, 0}      (3 bits)
+p^(2) ∈ {1, 1/2}                                             (1 bit)
+</code></pre>
+<p>The strongest coefficient is normalised to 1 and therefore carries no amplitude or phase
+payload; zero-amplitude coefficients are masked by <code>i_1,7</code> so they consume no Part-2 bits.
+<code>TypeIIReport</code> exposes <code>bits_part1</code>, <code>bits_part2</code> and <code>bits_total</code> computed from the quantized
+fields — nothing is estimated.</p>
+<p>For the default configuration (L=4, 8-PSK, 8 subbands) a report costs roughly <strong>216 bits</strong>
+including Part 1; the exact value depends on how many coefficients the bitmap marks as
+non-zero and is printed by <code>csicodec benchmark</code>.</p>
+<h2 id="rank-2">Rank 2</h2>
+<p>Set <code>rank=2</code> in <code>TypeIIConfig</code> (readable as <code>config.n_layers</code> too) to report a dual-layer
+precoder. Each layer carries its own
+<code>i_1,1</code>/<code>i_1,2</code> beam selection, strongest coefficient, <code>i_1,7</code> bitmap and Part-2 payload, so
+<code>TypeIIReport.layers</code> holds one <code>LayerReport</code> per layer and <code>bits_part1</code>/<code>bits_part2</code> are the
+sum over layers.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Field</th>
+<th style="text-align: left;">Rank 1</th>
+<th style="text-align: left;">Rank 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Beam indices</td>
+<td style="text-align: left;"><code>L</code> pairs, one set</td>
+<td style="text-align: left;"><code>L</code> pairs <strong>per layer</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">Strongest coefficient</td>
+<td style="text-align: left;"><code>⌈log2 2L⌉</code> bits</td>
+<td style="text-align: left;"><code>⌈log2 2L⌉</code> bits per layer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Bitmap <code>i_1,7</code></td>
+<td style="text-align: left;"><code>2L − 1</code> bits</td>
+<td style="text-align: left;"><code>2L − 1</code> bits per layer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Wideband amplitude</td>
+<td style="text-align: left;"><code>3 (2L − 1)</code> bits</td>
+<td style="text-align: left;"><code>3 (2L − 1)</code> bits per layer</td>
+</tr>
+<tr>
+<td style="text-align: left;">Part 2</td>
+<td style="text-align: left;"><code>N_sb (k_1 (1 + log2 N_PSK))</code></td>
+<td style="text-align: left;">same, summed over layers</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>decode_precoder()</code></td>
+<td style="text-align: left;"><code>(N_sc, 1, P)</code></td>
+<td style="text-align: left;"><code>(N_sc, 2, P)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Layer 1 is encoded greedily against the residual of layer 0:</p>
+<pre><code>w0 = decode(encode(h))
+h1 = h - &lt;h, w0&gt; w0          # per subcarrier
+w1 = decode(encode(h1))
+</code></pre>
+<p>This keeps the two precoders near-orthogonal without needing a joint search. Measured on a
+64-port DeepMIMO channel, <code>mean |&lt;w0, w1&gt;|</code> is below <code>1e-3</code> and the second layer recovers
+about 60 % of the residual beamforming gain:</p>
+<pre><code>rank=1  bits= 232  layer gains=[4.645]
+rank=2  bits= 400  layer gains=[4.645 2.729]
+</code></pre>
+<p>Rank-2 reports use PMI header version 2, which adds a <code>rank</code> byte; version-1 payloads from
+earlier releases are still readable.</p>
+<h2 id="encoding-steps">Encoding steps</h2>
+<ol>
+<li>Split the channel into polarisations and reshape to <code>(n_subcarriers, 2, N1, N2)</code>.</li>
+<li>Project onto the DFT beam grid and accumulate power per <code>(l, m)</code> beam pair.</li>
+<li>Select the <code>L</code> strongest beams shared across polarisations.</li>
+<li>Per subband, form the <code>2L</code> coefficients, pick the strongest, and quantise the rest with
+   the wideband/subband amplitude codebooks and the PSK phase codebook.</li>
+<li>Pack the fields into Part 1 and Part 2 payloads with <code>pack_report()</code>.</li>
+</ol>
+<h2 id="decoding">Decoding</h2>
+<p><code>decode_precoder()</code> rebuilds <code>W = [p^(1) p^(2) e^{jφ} v]</code> per subband and normalises each
+column, so the returned precoder has unit-norm rows and can be fed directly to the link
+simulator.</p>
+<h2 id="conformance-notes-and-limitations">Conformance notes and limitations</h2>
+<ul>
+<li>Rank 1 and 2; layers are encoded greedily (successive cancellation), not jointly.</li>
+<li>Subband granularity is fixed per codebook instance (no <code>csi-ReportConfig</code> binding yet).</li>
+<li>Amplitude/phase codebooks follow the tables above; the <code>i_1,4</code> beam-combination restriction
+  of later releases is not modelled.</li>
+<li>The implementation is a <em>reference</em>: it favours readability over bit-exact 3GPP
+  test-vector compliance, and every deviation is documented here.</li>
+</ul></body></html>
