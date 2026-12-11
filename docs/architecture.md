@@ -173,3 +173,24 @@ by RRC (`CSI-ReportConfig`) rather than fed back per report.
 - Split permutations are drawn from a dedicated generator seeded by the run seed.
 - The same commit + command + seed reproduces the same `benchmark.json` on the same CPU
   backend (floating-point reductions may differ across BLAS builds).
+
+## ONNX inference
+
+Install the optional extra with `pip install 'csicodec[onnx]'`, then export a neural preset:
+
+```bash
+csicodec export-onnx --preset vae-8bit --out artifacts/onnx
+```
+
+By default the graphs use the reference initialisation; pass `--checkpoint` to export
+compatible trained weights. Batch size `B` is dynamic. The spatial shape is fixed at the
+preset default of 32 × 32, using float32 tensors.
+
+| File | Input | Output |
+| --- | --- | --- |
+| `encoder.onnx` | `csi`: `(B, 2, 32, 32)` in `[0, 1]` | `latent`: `(B, 16, 4, 4)` for VAE, `(B, 128)` otherwise |
+| `decoder.onnx` | `latent`: same shape as the encoder output | `csi`: `(B, 2, 32, 32)` in `[0, 1]` |
+
+These graphs implement continuous `encode()` and `decode()`, not the quantization and
+arithmetic coding used by `compress_bits()` and `decompress_bits()`. The Type-II
+codebook is not a neural preset and cannot be exported.
